@@ -1,0 +1,20 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: macos-26        # has Xcode 26, which the project needs
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the checks
+        run: swiftc -o "$RUNNER_TEMP/check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift scripts/check/main.swift && "$RUNNER_TEMP/check"
+      - name: Build the app
+        run: xcodebuild -project FoodLog.xcodeproj -scheme FoodLog -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **This page is public:** leave out anything about your health or diet you'd rather keep private, check screenshots for it too, and don't attach an export of your log.
+        Wrong numbers for a scanned product? Those come from [Open Food Facts](https://world.openfoodfacts.org), where anyone can correct them.
+        For a security problem, use **Report a vulnerability** under the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps that lead to it help the most.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: iPhone and iOS version
+      placeholder: iPhone 16 Pro, iOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It's in the app's Settings.
+      placeholder: "1.0"
+    validations:
+      required: true
+  - type: input
+    id: food
+    attributes:
+      label: Barcode, food or recipe link, if it matters
+      placeholder: "3017620422003"

@@ -1,0 +1,5 @@
+// Signing. To run on your own iPhone, put your values in Local.xcconfig beside this file (git ignores it):
+//   PRODUCT_BUNDLE_IDENTIFIER = com.yourname.foodlog
+//   DEVELOPMENT_TEAM = your Apple team ID
+PRODUCT_BUNDLE_IDENTIFIER = com.example.foodlog
+#include? "Local.xcconfig"
