@@ -6,21 +6,78 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F00D00000000000000000017 /* FoodLogWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F00D00000000000000000012 /* FoodLogWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F00D00000000000000000018 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F00D00000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F00D00000000000000000015;
+			remoteInfo = FoodLogWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F00D00000000000000000019 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F00D00000000000000000017 /* FoodLogWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		F00D00000000000000000007 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		F00D00000000000000000002 /* FoodLog.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FoodLog.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00D00000000000000000012 /* FoodLogWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FoodLogWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F00D00000000000000000014 /* Files the widgets share with the app */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Files.swift,
+				Glance.swift,
+				Logic.swift,
+				Shared.swift,
+			);
+			target = F00D00000000000000000015 /* FoodLogWidget */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		F00D00000000000000000003 /* FoodLog */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F00D00000000000000000014 /* Files the widgets share with the app */,
+			);
 			path = FoodLog;
+			sourceTree = "<group>";
+		};
+		F00D00000000000000000013 /* FoodLogWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FoodLogWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		F00D00000000000000000031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F00D00000000000000000034 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -35,6 +92,7 @@
 			children = (
 				F00D00000000000000000007 /* Config.xcconfig */,
 				F00D00000000000000000003 /* FoodLog */,
+				F00D00000000000000000013 /* FoodLogWidget */,
 				F00D00000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -43,6 +101,7 @@
 			isa = PBXGroup;
 			children = (
 				F00D00000000000000000002 /* FoodLog.app */,
+				F00D00000000000000000012 /* FoodLogWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -57,10 +116,12 @@
 				F00D00000000000000000032 /* Sources */,
 				F00D00000000000000000031 /* Frameworks */,
 				F00D00000000000000000033 /* Resources */,
+				F00D00000000000000000019 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F00D00000000000000000020 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F00D00000000000000000003 /* FoodLog */,
@@ -69,6 +130,25 @@
 			productName = FoodLog;
 			productReference = F00D00000000000000000002 /* FoodLog.app */;
 			productType = "com.apple.product-type.application";
+		};
+		F00D00000000000000000015 /* FoodLogWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F00D00000000000000000053 /* Build configuration list for PBXNativeTarget "FoodLogWidget" */;
+			buildPhases = (
+				F00D00000000000000000035 /* Sources */,
+				F00D00000000000000000034 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F00D00000000000000000013 /* FoodLogWidget */,
+			);
+			name = FoodLogWidget;
+			productName = FoodLogWidget;
+			productReference = F00D00000000000000000012 /* FoodLogWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -81,6 +161,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					F00D00000000000000000005 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					F00D00000000000000000015 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -100,6 +183,7 @@
 			projectRoot = "";
 			targets = (
 				F00D00000000000000000005 /* FoodLog */,
+				F00D00000000000000000015 /* FoodLogWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -122,7 +206,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F00D00000000000000000035 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F00D00000000000000000020 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F00D00000000000000000015 /* FoodLogWidget */;
+			targetProxy = F00D00000000000000000018 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		F00D00000000000000000041 /* Debug */ = {
@@ -131,7 +230,9 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -140,12 +241,20 @@
 					"DEBUG=1",
 					"$(inherited)",
 				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Forkstead;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -155,14 +264,24 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Forkstead;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -173,14 +292,10 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = FoodLog.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Forkstead;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes to log food.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes and read nutrition labels to log food.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Forkstead reads the active calories you burn, to add them to the day's calorie goal, and your weight, to show it in Trends.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Forkstead writes the calories, macros, vitamins and minerals you log to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -190,12 +305,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -205,14 +314,10 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = FoodLog.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Forkstead;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes to log food.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes and read nutrition labels to log food.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Forkstead reads the active calories you burn, to add them to the day's calorie goal, and your weight, to show it in Trends.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Forkstead writes the calories, macros, vitamins and minerals you log to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -222,12 +327,40 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F00D00000000000000000045 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F00D00000000000000000007 /* Config.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FoodLogWidget.entitlements;
+				INFOPLIST_FILE = FoodLogWidget.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).widget";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F00D00000000000000000046 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F00D00000000000000000007 /* Config.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FoodLogWidget.entitlements;
+				INFOPLIST_FILE = FoodLogWidget.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).widget";
+				SKIP_INSTALL = YES;
 			};
 			name = Release;
 		};
@@ -248,6 +381,15 @@
 			buildConfigurations = (
 				F00D00000000000000000043 /* Debug */,
 				F00D00000000000000000044 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F00D00000000000000000053 /* Build configuration list for PBXNativeTarget "FoodLogWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F00D00000000000000000045 /* Debug */,
+				F00D00000000000000000046 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -14,6 +14,9 @@ tracking. There is no Forkstead server.
 - Everything you log: foods, amounts, meals and days.
 - Your recipes and their photos, saved foods, targets, grocery list and settings.
 
+From version 1.2, widgets show a small copy of the last days, your targets and your grocery list. It's kept on the iPhone too. A widget on the Lock
+Screen can be seen by anyone who sees your phone.
+
 If you back up your iPhone, the backup includes these. Backups are between you and Apple. An export you make in
 **Settings → Your data** goes only where you send it.
 
@@ -40,12 +43,15 @@ This is off until you turn it on in Settings, and iOS then asks you what to allo
 - **Writes:** the calories, macros, vitamins and minerals you log.
 - **Reads:** the active calories you burn, to raise the day's calorie goal, and your weight, to show it in Trends.
 
-What the app reads from Health is shown on screen only. It isn't saved in the app, exported or sent anywhere, and never used for
-advertising. You can change what's allowed at any time in the Health app.
+What the app reads from Health is shown in the app and its widgets. For the widgets, the last days' active calories are kept on the
+iPhone. Nothing read from Health is exported, sent anywhere or used for advertising. You can change what's allowed at any time in the
+Health app.
 
 ## Camera and photos
 
-The camera is used only to read barcodes, and no picture is taken or kept. The app sees only the photos you pick for a recipe.
+The camera is used to read barcodes and, from version 1.2, to photograph a nutrition label when you tap **Take a photo of the label**. Your iPhone reads
+the label itself, with no connection. The photo isn't kept or sent anywhere, only the numbers you save. The app sees only the photos
+you pick for a recipe or a label.
 
 ## Apple
 

@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 /// Your food data, all of it in files on this phone.
 @Observable
@@ -56,6 +57,24 @@ final class Store {
 
     /// Write the last 60 days to Apple Health.
     func syncHealth() { Health.shared.sync(recent, from: recentFrom) }
+
+    /// Takes in the groceries ticked off in a widget, then saves what the widgets show.
+    func updateWidgets() {
+        let saved = Glance.load()
+        if let ticked = saved?.ticked, !ticked.isEmpty {
+            editGroceries { g in
+                for id in ticked { if g.done.contains(id) { g.done.removeAll { $0 == id } } else { g.done.append(id) } }
+            }
+        }
+        // Health answers a moment after the app opens; until then the last number stands.
+        let burned = Health.isOn ? (saved?.burned ?? [:]).merging(Health.shared.burned) { $1 } : [:]
+        let glance = Glance(data, targets: targets, burned: burned,
+                            nutrients: Nutrients.all.map { let n = FoodFile.nutrient($0); return .init(key: $0, name: n.name, unit: n.unit) },
+                            highlight: UserDefaults.standard.string(forKey: "highlight") ?? "", today: Day.string(.now))
+        guard glance != saved else { return }
+        try? glance.save()      // a widget a little behind isn't worth an error
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     // MARK: Export and load
 

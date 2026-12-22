@@ -15,7 +15,10 @@ struct FoodLogApp: App {
                 else { LockedView(unlock: unlock, store: store) }
             }
             .task { await unlock.watch() }
-            .onChange(of: phase) { if phase == .active { Task { await unlock.refresh() } } }
+            .onChange(of: phase) {
+                store.updateWidgets()       // on the way out too, with what was just logged
+                if phase == .active { Task { await unlock.refresh() } }
+            }
             .tint(highlight.color)
             .preferredColorScheme(appearance.scheme)
         }
