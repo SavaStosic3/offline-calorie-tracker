@@ -41,7 +41,7 @@ struct DashboardView: View {
                         DatePicker("To", selection: $to, in: ...Date.now, displayedComponents: .date)
                     }
                 } footer: {
-                    Text("\(s.totals.count) of \(s.days.count) days logged. Days with nothing logged are left out of averages and counts.")
+                    Text("\(s.totals.count) of \(s.days.count) days logged. Averages leave out the others.")
                 }
                 if s.totals.isEmpty {
                     Text("Nothing logged in these days.").foregroundStyle(.secondary)
@@ -75,33 +75,38 @@ struct DashboardView: View {
         Section {
             MacroDonut { s.average($0) }.padding(.vertical, 6)
             ForEach(Nutrients.macros, id: \.self) { key in
-                let t = store.targets[key]!
+                let t = target(key, s)
                 VStack(alignment: .leading, spacing: 0) {
-                    NutrientRow(key: key, amount: s.average(key), target: t, known: key == "kcal" ? nil : s.all.known[key])
-                    Text(days(s.count(key, t), t.kind)).font(.caption).foregroundStyle(.secondary)
-                    if key == "kcal", s.average(key) != nil { balance(s, t.value, burned: healthOn ? Health.shared.burned : [:]) }
+                    NutrientRow(key: key, amount: s.average(key), target: t)
+                    Text(days(s.count(key) { store.target(key, on: $0) }, t.kind)).font(.caption).foregroundStyle(.secondary)
+                    if key == "kcal", s.average(key) != nil { balance(s) }
                 }
             }
         } header: {
             Text("Calories and macros, average day")
-        } footer: {
-            Text("An average is over the logged days whose foods list the nutrient. \"Data for\" is the share of calories from foods that list it.")
         }
+    }
+
+    /// The target over these days. The calorie goal differs by day with what was burned, so it's the logged days' average.
+    private func target(_ key: String, _ s: Summary) -> Target {
+        var t = store.targets[key]!
+        if key == "kcal", !s.totals.isEmpty { t.value = s.totals.keys.reduce(0) { $0 + store.target(key, on: $1).value } / Double(s.totals.count) }
+        return t
     }
 
     /// "1,240 kcal over your goal in all · 177 a day", added up over the logged days, each day's goal
     /// raised by the active calories burned that day.
-    private func balance(_ s: Summary, _ goal: Double, burned: [String: Double]) -> some View {
-        let total = s.balance("kcal", goal, plus: burned)
+    private func balance(_ s: Summary) -> some View {
+        let total = s.balance("kcal") { store.target("kcal", on: $0) }
         let logged = s.totals.filter { $0.value.amounts["kcal"] != nil }.keys
-        let active = logged.reduce(0) { $0 + burned[$1, default: 0] }
+        let active = logged.reduce(0) { $0 + (store.burned[$1] ?? 0) }
         let perDay = abs(total) / Double(max(logged.count, 1))
         return VStack(alignment: .leading, spacing: 1) {
             Text("\(format(abs(total), "kcal")) \(total > 0 ? "over" : "under") your goal in all · \(perDay.formatted(.number.precision(.fractionLength(0)))) a day")
                 .font(.caption.weight(.semibold)).monospacedDigit()
                 .foregroundStyle(total > 0 ? Color.red : Color.secondary)
             if active >= 1 {
-                Text("Your goal plus \(format(active, "kcal")) of active calories, from Apple Health").font(.caption).foregroundStyle(.secondary)
+                Text("Includes \(format(active, "kcal")) of active calories, from Apple Health").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(.top, 2)
@@ -134,7 +139,7 @@ struct DashboardView: View {
         } header: {
             Text("Weight")
         } footer: {
-            Text("From Apple Health, to set against the calories above.")
+            Text("From Apple Health.")
         }
     }
 
@@ -148,36 +153,23 @@ struct DashboardView: View {
     }
 
     private func sources(_ s: Summary) -> some View {
-        let unit = FoodFile.nutrient(source).unit
-        let total = s.all.amounts[source] ?? 0
         let top = s.sources(source)
         return Section {
             Picker("Nutrient", selection: $source) {
                 ForEach(Nutrients.all, id: \.self) { Text(FoodFile.nutrient($0).name).tag($0) }
             }
-            ForEach(top, id: \.ref) { src in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(src.name).font(.subheadline)
-                        Spacer()
-                        Text("\(format(src.amount, unit)) · \(percent(src.amount / total))")
-                            .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                    }
-                    Bar(progress: src.amount / total, color: hue(source), height: 6)
-                }
-                .padding(.vertical, 2)
-            }
+            ForEach(top, id: \.ref) { SourceRow(name: $0.name, amount: $0.amount, total: s.all.amounts[source] ?? 0, key: source) }
             if top.isEmpty { Text("No food in these days lists it.").foregroundStyle(.secondary) }
         } header: {
             Text("Top sources")
         } footer: {
-            Text("The foods that gave the most over the whole range, and their share of it.")
+            Text("The foods that gave the most in these days.")
         }
     }
 
     private func trendChart(_ s: Summary) -> some View {
-        let n = FoodFile.nutrient(trend), t = store.targets[trend]!
-        let points = s.days.compactMap { d in s.totals[d]?.amounts[trend].map { (day: Day.date(d), value: $0) } }
+        let n = FoodFile.nutrient(trend), t = target(trend, s)
+        let points = s.days.compactMap { d in s.totals[d]?.amounts[trend].map { (day: Day.date(d), value: $0, status: store.target(trend, on: d).status($0)) } }
         let cal = Calendar.current
         let start = cal.startOfDay(for: Day.date(s.days.first!)), end = cal.startOfDay(for: Day.date(Day.add(1, to: s.days.last!)))
         return Section {
@@ -187,7 +179,7 @@ struct DashboardView: View {
             Chart {
                 ForEach(points, id: \.day) { p in
                     BarMark(x: .value("Day", p.day, unit: .day), y: .value(n.name, p.value))
-                        .cornerRadius(3).foregroundStyle(color(trend, t.status(p.value)))
+                        .cornerRadius(3).foregroundStyle(color(trend, p.status))
                 }
                 RuleMark(y: .value("Target", t.value))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4])).foregroundStyle(Color.secondary)
@@ -198,7 +190,7 @@ struct DashboardView: View {
         } header: {
             Text("Trend")
         } footer: {
-            Text("A bar a logged day; the dashed line is the target. Empty days are gaps.")
+            Text("The dashed line is your target.")
         }
     }
 
@@ -214,7 +206,7 @@ struct DashboardView: View {
         ForEach(groups.filter { !$0.3.isEmpty }, id: \.0) { g in
             Section {
                 ForEach(g.3, id: \.self) { key in
-                    NutrientRow(key: key, amount: s.average(key), target: store.targets[key], known: s.all.known[key])
+                    NutrientRow(key: key, amount: s.average(key), target: store.targets[key])
                 }
             } header: {
                 groupHeader(g.0, g.1, g.2)

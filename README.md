@@ -20,9 +20,12 @@ vitamins and minerals against your own targets. Everything you log stays on your
 - **Fast logging.** Scan a barcode, search, pick a recent food, copy a meal or a whole day, or quick-add calories.
 - **Label photos.** A product nobody has listed yet? Photograph its nutrition label and the numbers are filled in for you to check.
   The iPhone reads it by itself, so it works offline.
-- **5,993 foods built in.** The Canadian Nutrient File works offline. Packaged foods come from Open Food Facts.
-- **27 nutrients.** Calories, macros, 7 minerals and 11 vitamins, each with a target you can change.
-- **Honest numbers.** A nutrient a food doesn't list counts as unknown, not zero, and totals say how complete their data is.
+- **5,993 foods built in.** The Canadian Nutrient File works offline. Everyday foods have short names, such as "Chicken breast, cooked",
+  and come first in a search. Packaged foods come from Open Food Facts.
+- **A weight goal, if you want one.** Lose, maintain or gain at your own pace. Your calories and macros follow, and adjust as your weight and
+  activity change in Apple Health.
+- **27 nutrients.** Calories, macros, 7 minerals and 11 vitamins, each with a target you can change. Tap one to see the foods it came from.
+- **Honest numbers.** A nutrient a food doesn't list counts as unknown, not zero.
 - **Recipes.** Build your own, import one from a link or a pasted ingredient list, or start with the 16 included.
 - **Grocery list.** Pick recipes and their ingredients are added up, ready to tick off.
 - **Trends.** Averages, days on target, top sources and a chart, over any dates.
@@ -72,6 +75,8 @@ and choose a photo of a label instead of taking one.
 - Days already logged keep their numbers when you edit a food or recipe later.
 - Recipe links work on sites that put a standard recipe description in the page and let apps read it. For the rest, paste
   the ingredient list. You check each ingredient before saving.
+- A weight goal uses the Mifflin-St Jeor equation. When losing, it never goes below 1,200 kcal a day for women or 1,500 for men.
+  It's an estimate for healthy adults.
 - Apple Health gets the last 60 days, then each change as you make it.
 - Label photos work with U.S., Canadian and most European labels in English or French. Flat, sharp and well lit reads best;
   a line it can't read stays empty.
@@ -90,14 +95,14 @@ swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift Foo
 
 | File | What's in it |
 |---|---|
-| `Logic.swift` | Foods, entries, recipes, targets, totals, search and recipe import, with no UI |
-| `FoodFile.swift`, `cnf.json` | The built-in food list, made by `scripts/build_cnf.py` |
+| `Logic.swift` | Foods, entries, recipes, targets, the weight goal, totals, search and recipe import, with no UI |
+| `FoodFile.swift`, `cnf.json` | The built-in food list, made by `scripts/build_cnf.py`. The short names are in `scripts/simple_names.txt` |
 | `FoodLogWidget/` | The widgets. They read the small copy of the log that `Glance.swift` saves for them |
 | `LabelReader.swift` | Reading a nutrition label from a photo, with Apple's Vision framework |
 | `Files.swift`, `Store.swift` | The files on the phone, exports, and the app's state |
 | `Health.swift` | Reading from and writing to Apple Health |
 | `Unlock.swift`, `Welcome.swift` | The free trial, the one-time purchase and the welcome page, in Release builds only |
-| `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `SettingsView.swift`, `Style.swift` | The screens |
+| `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `PlanView.swift`, `SettingsView.swift`, `Style.swift` | The screens |
 | `Shared.swift` | Colors and shapes the app and its widgets both draw with |
 
 Comments that start with `ponytail:` mark a deliberate shortcut and say when to replace it.

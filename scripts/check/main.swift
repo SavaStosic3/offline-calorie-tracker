@@ -94,17 +94,15 @@ let cnf = try! JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [S
 assert((cnf["nutrients"] as! [[String: Any]]).map { $0["key"] as! String } == Nutrients.all, "same nutrients as cnf.json")
 assert(Nutrients.micros.count == 18 && Nutrients.macros.last == "cholesterol")
 
-// Totals: the sum of the items; unknown stays unknown; completeness by share of calories.
+// Totals: the sum of the items; unknown stays unknown.
 var orange = entry("cnf:5", 4)
 orange.unit = "g"; orange.unitGrams = 1; orange.qty = 200; orange.per100 = ["kcal": 47, "vitC": 53.2]
 let day = Totals([eggs, orange])      // eggs: 100 g at 143 kcal and 12.6 g protein, no vitamin C
 assert(day.kcal == 143 + 94 && day.amounts["kcal"] == day.kcal)
 assert(day.amounts["protein"] == 12.6 && day.amounts["vitC"] == 106.4)
 assert(day.amounts["iron"] == nil, "no food lists iron: unknown, not 0")
-assert(abs(day.known["vitC"]! - 94.0 / 237) < 1e-9 && day.known["protein"] == 143.0 / 237 && day.known["kcal"] == 1)
-assert(abs(day.microsKnown! - (94.0 / 237) / 18) < 1e-9)
 let none = Totals([Entry]())
-assert(none.kcal == 0 && none.amounts.isEmpty && none.microsKnown == nil)
+assert(none.kcal == 0 && none.amounts.isEmpty)
 
 // Recipes: per 100 g of the dish and per serving, logged as 1.5 servings.
 let lentils = Ingredient(ref: "cnf:1", name: "Lentils, red, raw", qty: 300, unit: "g", unitGrams: 1,
@@ -137,13 +135,14 @@ assert(s.days == ["2026-12-16", "2026-12-17", "2026-12-18"] && s.totals.count ==
 assert(abs(s.average("kcal")! - (214.7 + 192.4) / 2) < 1e-9, "averaged over the 2 logged days, not 3")
 assert(abs(s.average("protein")! - (12.6 + 13.77) / 2) < 1e-9)
 assert(s.average("iron") == nil, "no food lists iron: unknown")
-assert(s.count("protein", .min(13)) == [.under: 1, .on: 1] && s.count("satFat", .max(6)) == [.on: 1, .over: 1])
+assert(s.count("protein") { _ in .min(13) } == [.under: 1, .on: 1] && s.count("satFat") { _ in .max(6) } == [.on: 1, .over: 1])
+assert(s.count("kcal") { $0 == "2026-12-16" ? .goal(400) : .goal(190) } == [.under: 1, .on: 1], "each day against its own target")
 assert(s.sources("satFat").map(\.ref) == ["food:7", "cnf:6"], "eggs list no saturated fat")
 assert(s.sources("protein").map(\.ref) == ["cnf:2", "food:7"] && abs(s.sources("protein")[0].amount - 18.9) < 1e-9)
-assert(abs(s.all.known["satFat"]! - 192.6 / 407.1) < 1e-9)
 assert(Summary([], from: "2026-12-18", to: "2026-12-18", cal).days == ["2026-12-18"])
-assert(abs(s.balance("kcal", 200) - (14.7 - 7.6)) < 1e-9, "over and under days net out; the empty day counts for nothing")
-assert(abs(s.balance("kcal", 200, plus: ["2026-12-16": 50, "2026-12-17": 999]) - (-35.3 - 7.6)) < 1e-9,
+assert(abs(s.balance("kcal") { _ in .goal(200) } - (14.7 - 7.6)) < 1e-9, "over and under days net out; the empty day counts for nothing")
+let extra = ["2026-12-16": 50.0, "2026-12-17": 999]
+assert(abs(s.balance("kcal") { Target.goal(200).raised(by: extra[$0] ?? 0, least: nil) } - (-35.3 - 7.6)) < 1e-9,
        "a day's calories burned raise its goal; burned on an unlogged day changes nothing")
 let table = csv(s.entries).split(separator: "\n")
 assert(table.count == 5 && table[0].hasPrefix("date,meal,food,brand,amount,unit,grams,kcal,protein,"))
@@ -187,33 +186,62 @@ assert(parsed(RecipeImport.clean("1 cup extra-firm tofu* ((8 ounces yields ~1 cu
 let nutrientFile = try! JSONDecoder().decode(FoodFile.self, from: Data(contentsOf: URL(fileURLWithPath: "FoodLog/cnf.json")))
 
 // American words find the Canadian file's foods.
-let fileItems = nutrientFile.foods.map { SearchItem(ref: "cnf:\($0.id)", name: $0.name, brand: nil, own: false) }
+let fileItems = nutrientFile.foods.map(\.searchItem)
 for q in ["bell pepper", "Heavy cream", "fiber", "flavored milk", "american cheese", "jello"] { assert(!search(q, in: fileItems).isEmpty, q) }
 assert(search("zzz", in: fileItems).isEmpty)
+// Everyday foods have a short name, and come first by it.
+func first(_ q: String) -> String { search(q, in: fileItems).first?.name ?? "nothing" }
+for (q, name) in ["cooked chicken breast": "Chicken breast, cooked", "chicken breast": "Chicken breast, cooked", "raw chicken breast": "Chicken breast, raw",
+                  "eggs": "Egg, raw", "banana": "Banana", "rice": "White rice, cooked", "brown rice": "Brown rice, cooked", "milk": "Milk, whole",
+                  "apples": "Apple", "salmon": "Salmon, cooked", "courgette": "Zucchini, raw", "prawns": "Shrimp, cooked", "butter": "Butter",
+                  "ground beef": "Ground beef, lean, cooked"] { assert(first(q) == name, "\(q): \(first(q))") }
+let simple = nutrientFile.foods.compactMap(\.simple)
+assert(simple.count > 1200 && Set(simple.map(\.n)).count == simple.count, "a short name belongs to one food")
+assert(search("chicken broiler breast roasted", in: fileItems).contains { $0.name == "Chicken breast, cooked" }, "still found by the file's own name")
+let mine = SearchItem(ref: "food:1", name: "Chicken breast, my way", brand: nil, own: true)
+assert(search("chicken breast", in: fileItems + [mine]).first?.ref == "food:1", "your own food comes first")
 let rows = Dictionary(uniqueKeysWithValues: nutrientFile.foods.map { ($0.id, $0) })
 for (name, id) in RecipeImport.aliases { assert(rows[id] != nil, "alias \(name): no food \(id)") }
-let cnfItems = nutrientFile.foods.map { SearchItem(ref: "cnf:\($0.id)", name: $0.name, brand: nil, own: false) }
 func imported(_ s: String) -> (food: String, amount: String)? {
     let l = RecipeImport.line(s)
-    guard let ref = RecipeImport.match(l.name, in: cnfItems) else { return nil }
+    guard let ref = RecipeImport.match(l.name, in: fileItems) else { return nil }
     let food = nutrientFile.food(rows[Int(ref.dropFirst(4))!]!)
     return (food.name, RecipeImport.amount(l, food).map { "\($0.qty.formatted()) \($0.unit)" } ?? "?")
 }
-assert(imported("2 cups all-purpose flour")! == ("Grains, wheat flour, white, all purpose, bleached", "253.6 g"))
+assert(imported("2 cups all-purpose flour")! == ("Flour, all-purpose", "253.6 g"))
 assert(imported("2 tbsp unsalted butter, melted")!.food == "Butter, unsalted", "the longer alias")
 assert(imported("1/2 cup peanut butter")!.food.hasPrefix("Peanut butter"), "not butter")
-assert(imported("1 cup packed light brown sugar")! == ("Sweets, sugars, brown", "223.2 g"), "the packed measure")
+assert(imported("1 cup packed light brown sugar")! == ("Brown sugar", "223.2 g"), "the packed measure")
 assert(imported("2 large eggs")!.amount == "2 1 large egg" && imported("3 eggs")!.amount == "3 1 medium egg")
-assert(imported("3 cloves garlic, minced")! == ("Garlic, raw", "3 1 clove"))
+assert(imported("3 cloves garlic, minced")! == ("Garlic", "3 1 clove"))
 assert(imported("1 medium onion, diced")!.amount == "1 1 large", "not 1 medium slice")
 assert(imported("4 medium tomatoes")!.amount == "4 1 medium whole (6.6cm dia)", "not 1 cherry tomato")
-assert(imported("4 slices bacon")! == ("Pork, cured, bacon, raw", "4 1 medium slice"))
-assert(imported("2 cans diced tomatoes")! == ("Tomato, red, ripe, canned, whole", "?"), "a can of unknown size")
-assert(imported("8 slices tomato")!.amount == "?" && imported("2 salmon fillets")!.amount == "?")
-assert(imported("400g can Mutti chopped tomatoes")!.food == "Tomato, red, ripe, canned, whole", "a brand word is skipped")
-assert(imported("3 Tbsp tamari or soy sauce")!.food.hasPrefix("Soy sauce"))
+assert(imported("4 slices bacon")! == ("Bacon, raw", "4 1 medium slice"))
+assert(imported("2 cans diced tomatoes")! == ("Tomatoes, canned", "?"), "a can of unknown size")
+assert(imported("8 slices tomato")!.amount == "?" && imported("2 salmon fillets")! == ("Salmon, raw", "340 g"))
+assert(imported("400g can Mutti chopped tomatoes")!.food == "Tomatoes, canned", "a brand word is skipped")
+assert(imported("3 Tbsp tamari or soy sauce")!.food == "Tamari")
 assert(imported("1/2 cup store-bought tzatziki sauce") == nil, "no guess from 'sauce' alone")
 assert(imported("1 tbsp Dijon mustard")!.amount == "15.8 g")
+for (line, food, amount) in [
+    ("2 15-ounce cans chickpeas", "Chickpeas, canned", "850.5 g"), ("2 x 400g tins chopped tomatoes", "Tomatoes, canned", "800 g"),
+    ("350g/12½oz caster sugar", "Sugar", "350 g"), ("¾ cup (1½ sticks; 169 g) unsalted butter", "Butter, unsalted", "169 g"),
+    ("28 (42 grams) raw cashews", "Cashews", "42 g"), ("2 (6-ounce) salmon fillets", "Salmon, raw", "340.2 g"),
+    ("2 cups cooked quinoa", "Quinoa, cooked", "?"), ("4 burger buns", "Hamburger bun", "?"),
+    ("Juice of 1/2 a lemon", "Lemon juice, fresh", "?"), ("4 cloves", "Cloves", "?"), ("4 garlic cloves", "Garlic", "4 1 clove"),
+    ("1 inch ginger", "Ginger root", "?"), ("1 tablespoon red wine or balsamic vinegar", "Red wine vinegar", "?"), ("1 cup hot water", "Water", "?"),
+    ("1 bulb of fennel, cut into wedges", "Fennel, raw", "1 1 bulb"), ("1 cup coriander leaves", "Cilantro, fresh", "?"),
+] {
+    let got = imported(line) ?? ("nothing", "")
+    assert(got.food == food && (amount == "?" ? got.amount != "?" : got.amount == amount), "\(line): \(got)")
+}
+
+// How many it serves, from the site's own calories when it gives only a yield; and marks on the page's text instead of a JSON block.
+func serves(_ s: String) -> Double { RecipeImport.page("<script type=\"application/ld+json\">{\"@type\":\"Recipe\",\"name\":\"x\",\"recipeIngredient\":[\"1 egg\"],\(s)}</script>")!.servings(total: 2400) }
+assert(serves(#""recipeYield":"2 dozen""#) == 24 && serves(#""recipeYield":"1 loaf","nutrition":{"calories":"240 kcal"}"#) == 10)
+assert(serves(#""recipeYield":"500 ml""#) == 4 && serves(#""recipeYield":8"#) == 8)
+let blog = RecipeImport.page(#"<h3 itemprop="name">Pot <b>Roast</b></h3><li itemprop="recipeYield"><strong>Servings: </strong>6 to 8</li><li class="a" itemprop="recipeIngredient">1 bay leaf</li><li itemprop="recipeIngredient">2 cups <a href="/x">beef broth</a></li>"#)!
+assert(blog.name == "Pot Roast" && blog.servings(total: 0) == 6 && blog.lines == ["1 bay leaf", "2 cups beef broth"], "\(blog)")
 
 // Starter recipes: every food code exists, and per serving each lands within 15% (or 1 g) of the list's own estimate,
 // apart from the misses named here, which are the nutrient file's, not the matching's.
@@ -309,6 +337,51 @@ assert(ticks.items == ["Milk"] && ticks.done == ["cnf:125"], "added again: wante
 groceries.done = []
 assert(GroceryList.lines(groceries, [:]).map(\.name) == ["Paper towels"])
 
+// A weight goal: Mifflin-St Jeor by hand. 80 kg, 180 cm, 40: 800 + 1,125 - 200 + 5 = 1,730 kcal at rest.
+var plan = Plan()
+assert(plan.numbers(2026) == nil && plan.problem(2026)!.hasPrefix("Fill in"))
+plan.goal = .maintain; plan.height = 180; plan.birthYear = 1986; plan.sex = .male
+plan.weigh(80, at: Date(timeIntervalSince1970: 100))
+let steady = plan.numbers(2026)!
+assert(steady.kcal == 2380 && steady.usual == 2380 && steady.weekly == 0, "1,730 × 1.375, lightly active: \(steady)")
+assert(steady.protein == 95 && steady.fat == 80 && steady.carbs == 320 && abs(steady.protein * 4 + steady.carbs * 4 + steady.fat * 9 - 2380) < 40)
+plan.goal = .lose; plan.goalWeight = 75
+let losing = plan.numbers(2026)!
+assert(losing.kcal == 1830 && losing.protein == 130, "half a kilo a week is 550 kcal a day: \(losing)")
+assert(abs(losing.weekly + 0.5) < 0.01 && abs(plan.weeks(2026)! - 10) < 0.3)
+assert(plan.targets(2026)! == ["kcal": .goal(1830), "protein": .min(130), "carbs": .goal(195), "fat": .goal(60)], "\(plan.targets(2026)!)")
+plan.goal = .gain; plan.goalWeight = 85; plan.pace = 4
+assert(plan.numbers(2026)!.kcal == 2930 && plan.picked == 2 && plan.title == "Gain 0.5 kg a week", "gaining stops at half a kilo")
+plan.goal = .lose; plan.goalWeight = nil; plan.pace = 2; plan.pounds = true
+assert(plan.numbers(2026)!.kcal == 1880 && plan.title == "Lose 1 lb a week" && plan.text(80) == "176.4 lb", "a pound a week is 500 kcal a day")
+// With Health's activity the target leaves it out, and the day adds it as it's burned.
+plan.active = 600
+let moving = plan.numbers(2026)!
+assert(moving.kcal == 1400 && moving.usual == 2000, "1,730 × 1.1 - 500: \(moving)")
+assert(Target.goal(moving.kcal).raised(by: 600, least: plan.least).value == moving.usual)
+assert(Target.goal(moving.kcal).raised(by: 20, least: plan.least).value == 1500 && Target.goal(1400).raised(by: 20, least: nil).value == 1420, "never under the least")
+// A small person: the calories stop at 1,200, and the pace that follows is the honest one.
+var small = Plan(on: true, pace: 4, goalWeight: 48, weight: 52, height: 158, birthYear: 1966, sex: .female, activity: .low)
+assert(small.paces == 1...2 && small.numbers(2026)!.usual == 1200 && small.numbers(2026)!.weekly > -0.1, "\(small.numbers(2026)!)")
+assert(small.weeks(2026) != nil && small.weeks(2026)! > 50)
+small.goalWeight = 45
+assert(small.problem(2026)!.contains("46.2 kg"), "BMI 18.5 at 158 cm: \(small.problem(2026)!)")
+small.weight = 45
+assert(small.problem(2026)!.contains("Maintain") && small.targets(2026) == nil)
+small.weight = 52; small.birthYear = 2010
+assert(small.problem(2026)!.contains("adults"))
+small.birthYear = .min
+assert(small.numbers(2026) == nil && Plan(pace: .min, weight: 1e300).title == "Lose 0.25 kg a week", "a damaged export doesn't crash")
+// Weigh-ins: only newer ones count, and reaching the goal turns to keeping it, once.
+plan.pounds = false; plan.goalWeight = 75
+plan.weigh(74, at: Date(timeIntervalSince1970: 50))
+assert(plan.weight == 80 && plan.goal == .lose)
+plan.weigh(74.9, at: Date(timeIntervalSince1970: 200))
+assert(plan.goal == .maintain && plan.reached)
+plan.weigh(76, at: Date(timeIntervalSince1970: 300))
+assert(plan.goal == .maintain && plan.weight == 76 && plan.problem(2026) == nil)
+assert(HealthPlan.usual([0, 500, 0, 300, 400]) == 400 && HealthPlan.usual([500, 300, 0]) == nil)
+
 // Saved data: what's written comes back, a damaged file is set aside and not lost, and an export adds without removing.
 let files = Files(folder: FileManager.default.temporaryDirectory.appending(path: "foodlog-check-\(UUID().uuidString)"))
 defer { try? FileManager.default.removeItem(at: files.folder) }
@@ -327,7 +400,8 @@ saved.groceries = Groceries(recipes: ["m": 1], items: ["Milk"], done: ["item:Mil
 saved.put([logged("b", "2026-12-01", 200), logged("a", "2026-11-30", 100)])
 assert(saved.entries.map(\.id) == ["a", "b"])
 try files.save(saved.foods, "foods"); try files.save(saved.recipes, "recipes")
-try files.save(saved.targets, "targets"); try files.save(saved.groceries, "groceries")
+saved.plan = plan
+try files.save(saved.targets, "targets"); try files.save(saved.groceries, "groceries"); try files.save(plan, "plan")
 for e in saved.entries { try files.save([e], Files.month(e)) }
 assert(files.load().data == saved && files.has("recipes"), "everything comes back exactly")
 try Data("{".utf8).write(to: files.folder.appending(path: "log-2026-11.json"))
@@ -347,7 +421,7 @@ assert(phone.entries.map(\.id) == ["a", "b", "c"] && phone.entries[0].date == "2
 assert(phone.targets == ["kcal": .goal(1800), "protein": .min(90)] && phone.recipes["m"]?.photo == pictured.photo)
 let again = phone
 phone.merge(export)
-assert(phone == again, "loading it twice changes nothing")
+assert(phone == again && phone.plan == plan, "loading it twice changes nothing")
 let older = #"{"version":1,"foods":{"1":{"name":"Bar","barcode":"1","per100":{"kcal":400},"measures":[],"source":"app","updatedAt":5}},"recipes":{"x":{"id":"x","name":"Soup","servings":4,"ingredients":[],"notes":"","updatedAt":5}},"targets":{},"groceries":{"recipes":{},"items":[],"done":[]},"entries":[]}"#
 let fromOlder = try LogData(export: Data(older.utf8))
 assert(fromOlder.foods["1"] == saved.foods["1"] && fromOlder.recipes["x"]?.name == "Soup", "exports from before barcode and updatedAt were dropped")
@@ -430,6 +504,7 @@ assert(european == LabelReading(values: ["kcal": 378, "fat": 2.4, "satFat": 0.5,
 assert(label("Energy 418 kJ\nFat 1 g").values["kcal"] == 100)
 let paragraph = label("Nutrition Facts Serv. size: 1 bar (40g), Amount per serving: Calories 170, Total Fat 6g (8% DV), Sat. Fat 2.5g (13% DV), Total\nCarb. 26g (9% DV), Total Sugars 11g (Incl. 9g Added Sugars, 18% DV), Protein\n4g, Vit. D (0% DV), Iron\n1.1mg (6% DV)")
 assert(paragraph.values == ["kcal": 170, "fat": 6, "satFat": 2.5, "carbs": 26, "sugars": 11, "protein": 4, "iron": 1.1] && paragraph.serving == "1 bar", "\(paragraph)")
+assert(label("Serving size 2|3 cup (55g)\nCalories 230").serving == "2/3 cup", "a slash read as a bar")
 // Only percentages, a day's worth, and more fat than food: left empty.
 let halfRead = label("Serving Size 1 cup (228g)\nCalories 250 Calories from Fat 110\nTotal Fat 1200g 18%\nCalcium 20% • Iron 4%\nTotal Fat Less than 65g 80g\nSodium Less than 2,400mg")
 assert(halfRead.values == ["kcal": 250] && label("INGREDIENTS: sugar, 2% milk fat, salt").values.isEmpty, "\(halfRead)")
@@ -470,6 +545,8 @@ assert(glance.rest("iron", "2026-03-10") == (nil, "Not listed", false) && glance
 glance.days["2026-03-10"]!.amounts["protein"] = 80
 assert(glance.rest("protein", "2026-03-10") == (nil, "On target", false) && glance.progress("protein", "2026-03-10") == 1.6)
 assert(["2026-03-10", "2026-03-11", "2026-03-12"].map(glance.streak) == [3, 4, 0], "the row goes on after midnight, and ends when a day is missed")
+glance.least = 2300
+assert(glance.target("kcal", "2026-03-10")?.value == 2300 && glance.target("sodium", "2026-03-10")?.value == 2300, "a weight goal's least")
 assert(glance.list.map(\.name) == ["Milk", "Eggs"])
 glance.tick("item:milk"); glance.tick("item:eggs"); glance.tick("item:eggs"); glance.tick("gone")
 assert(glance.ticked == ["item:milk"], "ticked twice is as it was")

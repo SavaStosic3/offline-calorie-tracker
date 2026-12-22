@@ -293,12 +293,12 @@ struct LogView: View {
             }
             Section {
                 ForEach(["kcal", "protein", "carbs", "fat", "fibre", "satFat", "sodium"], id: \.self) { key in
-                    NutrientRow(key: key, amount: amount(key), target: store.targets[key])
+                    NutrientRow(key: key, amount: amount(key), target: store.target(key, on: Day.string(date)))
                 }
                 NavigationLink {
                     MicrosView(totals: Totals([Ingredient(ref: food.ref, name: food.name, qty: grams, unit: "g", unitGrams: 1,
                                                           per100: food.per100)]),
-                               targets: store.targets, empty: false, food: true)
+                               targets: store.targets)
                 } label: {
                     Label("All nutrients", systemImage: "list.bullet.rectangle")
                 }
@@ -325,8 +325,8 @@ struct LogView: View {
 
     private var credit: String {
         switch food.source {
-        case "cnf": "From the Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada)."
-        case "off": "From Open Food Facts, openfoodfacts.org (Open Database License). Not what your label says? Correct it in Settings, My foods."
+        case "cnf": (FoodFile.fullName(food.ref).map { "“\($0)” in" } ?? "From") + " the Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada)."
+        case "off": "From Open Food Facts (Open Database License). Correct it in Settings, My foods."
         case "recipe": "Calculated from the recipe's ingredients."
         case "quick": "Added without a food, so only what you gave is known."
         default: "Entered by hand. Correct it in Settings, My foods."

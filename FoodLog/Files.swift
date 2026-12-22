@@ -17,6 +17,10 @@ nonisolated struct LogData: Codable, Equatable, Sendable {
     var entries: [Entry] = []                 // oldest first
     var targets: [String: Target] = [:]       // only the ones you changed; the rest are `Target.defaults`
     var groceries = Groceries()
+    var plan: Plan?                           // the weight goal; nil until one is set up
+
+    /// The weight goal while it sets the targets.
+    var activePlan: Plan? { plan?.on == true ? plan : nil }
 
     struct Unreadable: LocalizedError {
         let errorDescription: String?
@@ -46,6 +50,7 @@ nonisolated struct LogData: Codable, Equatable, Sendable {
         groceries.recipes.merge(b.groceries.recipes) { $1 }
         groceries.items += b.groceries.items.filter { !groceries.items.contains($0) }
         groceries.done += b.groceries.done.filter { !groceries.done.contains($0) }
+        plan = b.plan ?? plan
         put(b.entries)
     }
 
@@ -80,6 +85,7 @@ nonisolated struct Files: Sendable {
         d.recipes = read("recipes", [String: Recipe].self) ?? [:]
         d.targets = read("targets", [String: Target].self) ?? [:]
         d.groceries = read("groceries", Groceries.self) ?? Groceries()
+        d.plan = read("plan", Plan.self)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for n in names.sorted() where n.hasPrefix("log-") && n.hasSuffix(".json") {
             d.entries += read(String(n.dropLast(5)), [Entry].self) ?? []

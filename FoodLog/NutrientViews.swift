@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// One nutrient: amount, the share of its target with a bar, and (when given) how complete its data is.
+/// One nutrient: amount, and the share of its target with a bar.
 struct NutrientRow: View {
     let key: String
     let amount: Double?          // nil: no food lists it, so unknown
     let target: Target?
-    var known: Double? = nil
 
     var body: some View {
         let n = FoodFile.nutrient(key)
@@ -23,9 +22,7 @@ struct NutrientRow: View {
             if let amount, let target {
                 Bar(progress: amount / target.value, color: barColor(target.status(amount)), height: 6)
             }
-            let caption = [target.map { "Target " + $0.label(n.unit) }, known.map { "data for \(percent($0)) of calories" }]
-                .compactMap { $0 }.joined(separator: " · ")
-            if !caption.isEmpty { Text(caption).font(.caption).foregroundStyle(.secondary) }
+            if let target { Text("Target " + target.label(n.unit)).font(.caption).foregroundStyle(.secondary) }
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
@@ -67,38 +64,106 @@ extension Target {
     }
 }
 
-/// Every nutrient as a percentage of its target, with how complete its data is.
+/// Every nutrient as a percentage of its target. Of a day, each opens the foods it came from.
 struct MicrosView: View {
     let totals: Totals
     let targets: [String: Target]
-    let empty: Bool
-    var food = false             // one food: what it lists is known, the rest unknown, so no data notes
+    var entries: [Entry]? = nil      // the day's; nil for a single food
 
     var body: some View {
         List {
-            if !food {
-                Section {
-                    if let k = totals.microsKnown {
-                        Text("On average, vitamin and mineral data is known for \(percent(k)) of the calories eaten. A food that doesn't list a nutrient counts as unknown, not zero, so a total can be higher than shown.")
-                            .font(.callout).foregroundStyle(.secondary)
-                    } else {
-                        Text("Nothing logged.").foregroundStyle(.secondary)
+            ForEach(nutrientGroups, id: \.name) { g in
+                FoldingSection(name: g.name, icon: g.icon, color: g.color) {
+                    ForEach(g.keys, id: \.self) { key in
+                        let row = NutrientRow(key: key, amount: entries?.isEmpty == true ? 0 : totals.amounts[key], target: targets[key])
+                        if let entries {
+                            NavigationLink { SourcesView(key: key, row: row, entries: entries) } label: { row }
+                        } else {
+                            row
+                        }
                     }
                 }
             }
-            ForEach(nutrientGroups, id: \.name) { g in
-                Section {
-                    ForEach(g.keys, id: \.self) { key in
-                        NutrientRow(key: key, amount: empty ? 0 : totals.amounts[key], target: targets[key],
-                                    known: empty || food ? nil : totals.known[key])
-                    }
-                } header: {
-                    groupHeader(g.name, g.icon, g.color)
-                }
+            if entries != nil {
+                Section {} footer: { Text("Foods don't always list every vitamin and mineral, so your real totals can be higher.") }
             }
         }
         .navigationTitle("Nutrients")
         .navigationBarTitleDisplayMode(.inline)
     }
+}
 
+/// A section that folds away with a tap on its header, and stays that way.
+struct FoldingSection<Content: View>: View {
+    let name: String, icon: String, color: Color
+    let content: Content
+    @AppStorage private var folded: Bool
+
+    init(name: String, icon: String, color: Color, @ViewBuilder content: () -> Content) {
+        self.name = name; self.icon = icon; self.color = color; self.content = content()
+        _folded = AppStorage(wrappedValue: false, "folded " + name)
+    }
+
+    var body: some View {
+        Section {
+            if !folded { content }
+        } header: {
+            Button { withAnimation { folded.toggle() } } label: {
+                HStack {
+                    groupHeader(name, icon, color)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(folded ? -90 : 0))
+                }
+                .padding(.vertical, 6).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(folded ? "Closed" : "Open")
+        }
+    }
+}
+
+/// The day's foods that gave the most of a nutrient.
+struct SourcesView: View {
+    let key: String
+    let row: NutrientRow
+    let entries: [Entry]
+
+    var body: some View {
+        let days = Summary(entries, from: entries.first?.date ?? "", to: entries.first?.date ?? "")
+        let top = entries.isEmpty ? [] : days.sources(key, limit: .max)
+        let silent = Set(entries.filter { $0.amount(key) == nil }.map(\.foodKey)).count
+        List {
+            Section { row }
+            Section {
+                ForEach(top, id: \.ref) { SourceRow(name: $0.name, amount: $0.amount, total: days.all.amounts[key] ?? 0, key: key) }
+                if top.isEmpty { Text(entries.isEmpty ? "Nothing logged." : "No food this day has any.").foregroundStyle(.secondary) }
+            } header: {
+                Text("Where it came from")
+            } footer: {
+                if silent > 0 { Text(silent == 1 ? "1 food doesn't list it." : "\(silent) foods don't list it.") }
+            }
+        }
+        .navigationTitle(FoodFile.nutrient(key).name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A food, how much of a nutrient it gave, and its share of all of it.
+struct SourceRow: View {
+    let name: String, amount: Double, total: Double, key: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(name).font(.subheadline)
+                Spacer()
+                Text("\(format(amount, FoodFile.nutrient(key).unit)) · \(percent(amount / total))")
+                    .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            }
+            Bar(progress: amount / total, color: hue(key), height: 6)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
 }

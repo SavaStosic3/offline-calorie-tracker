@@ -133,6 +133,7 @@ nonisolated enum LabelReader {
         // Columns for 100 g and for a serving that didn't end up on one row: no telling which comes first, so neither.
         if let m = sizes.first, let n = Double(label: m[2]), n > 0, n == 100 || !sizes.contains(where: { $0[2] == "100" }) {
             let name = (m[0] + m[1]).trimmingCharacters(in: CharacterSet(charactersIn: " (/,"))
+                .replacingOccurrences(of: #"(\d)\|(\d)"#, with: "$1/$2", options: .regularExpression)      // 2/3 cup
             (out.serving, out.amount, out.ml) = (["serving", "portion"].contains(name.lowercased()) ? "" : name, n, m[3].lowercased().hasPrefix("m"))
         }
         for (i, row) in rows.enumerated() {

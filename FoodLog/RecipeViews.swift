@@ -136,7 +136,7 @@ struct Draft: Hashable {
     var check: [Check] = []
 
     init(_ t: RecipeText, source: String?) {
-        recipe = Recipe(id: UUID().uuidString, name: t.name, servings: t.servings ?? 4,
+        recipe = Recipe(id: UUID().uuidString, name: t.name, servings: 4,
                         notes: source.map { "From \($0)" } ?? "")
         for text in t.lines {
             let l = RecipeImport.line(text)
@@ -148,6 +148,7 @@ struct Draft: Hashable {
                 check.append(Check(line: l, guess: food))
             }
         }
+        recipe.servings = t.servings(total: Totals(recipe.ingredients).kcal)
     }
 }
 

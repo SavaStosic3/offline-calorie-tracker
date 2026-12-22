@@ -3,7 +3,7 @@ import HealthKit
 
 /// Writes what you log into Apple Health's nutrition data. A day whose entries changed is rewritten:
 /// this app's samples for that day are deleted, then the current ones saved, so edits and deletions carry over.
-/// Reads back the active calories you burn, which raise the day's calorie goal, and your weigh-ins, for Trends.
+/// Reads back the active calories you burn, which raise the day's calorie goal, and your weigh-ins, for Trends and a weight goal.
 @Observable
 final class Health {
     static let shared = Health()
@@ -71,18 +71,37 @@ final class Health {
 
     /// Loads the active calories Health has for these days: Apple's Move calories, from a watch or the phone.
     /// Health doesn't say whether reading was refused, so then every day reads 0.
-    func loadBurned(_ days: ClosedRange<String>) async {
-        guard await canRead() else { return }
+    /// False when Health couldn't be read at all, as while the iPhone is locked.
+    @discardableResult
+    func loadBurned(_ days: ClosedRange<String>) async -> Bool {
+        guard await canRead() else { return false }
         let cal = Calendar.current
         let start = cal.startOfDay(for: Day.date(days.lowerBound)), end = cal.startOfDay(for: Day.date(Day.add(1, to: days.upperBound)))
         let query = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(type: HKQuantityType(.activeEnergyBurned), predicate: HKQuery.predicateForSamples(withStart: start, end: end)),
             options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
-        guard let stats = try? await query.result(for: hk) else { return }
+        guard let stats = try? await query.result(for: hk) else { return false }
         var got: [String: Double] = [:], d = days.lowerBound
         while d <= days.upperBound { got[d] = 0; d = Day.add(1, to: d) }
         for s in stats.statistics() { got[Day.string(s.startDate)] = s.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0 }
         burned.merge(got) { $1 }
+        return true
+    }
+
+    /// For a weight goal: the last weigh-in, a usual day's active calories (from the 14 full days before today), and
+    /// whether Health shows pounds. nil when Health is off or couldn't be read.
+    func body() async -> (weight: (kg: Double, at: Date)?, active: Double?, pounds: Bool)? {
+        let today = Day.string(.now), mass = HKQuantityType(.bodyMass)
+        let days = (1...14).map { Day.add(-$0, to: today) }
+        let last = HKSampleQueryDescriptor(predicates: [.quantitySample(type: mass)], sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 1)
+        guard await loadBurned(days.last!...today), let found = try? await last.result(for: hk) else { return nil }
+        return (found.first.map { ($0.quantity.doubleValue(for: .gramUnit(with: .kilo)), $0.startDate) },
+                HealthPlan.usual(days.map { burned[$0] ?? 0 }), await massUnit() == .pound())
+    }
+
+    private func massUnit() async -> HKUnit {
+        let mass = HKQuantityType(.bodyMass)
+        return (try? await hk.preferredUnits(for: [mass]))?[mass] ?? .gramUnit(with: .kilo)
     }
 
     /// Loads the weigh-ins Health has for these days.
@@ -90,7 +109,7 @@ final class Health {
         guard await canRead() else { return }
         let cal = Calendar.current, mass = HKQuantityType(.bodyMass)
         let start = cal.startOfDay(for: Day.date(days.lowerBound)), end = cal.startOfDay(for: Day.date(Day.add(1, to: days.upperBound)))
-        let unit = (try? await hk.preferredUnits(for: [mass]))?[mass] ?? .gramUnit(with: .kilo)
+        let unit = await massUnit()
         let query = HKSampleQueryDescriptor(predicates: [.quantitySample(type: mass, predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
                                             sortDescriptors: [SortDescriptor(\.startDate)])
         guard let samples = try? await query.result(for: hk) else { return }

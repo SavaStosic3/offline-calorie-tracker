@@ -5,6 +5,7 @@ unzip its CSVs into a folder, then run:  python3 -I scripts/build_cnf.py <csv fo
 
 Values are per 100 g. A nutrient the file doesn't list for a food is null (unknown), never 0.
 Measures are household measures with their weight in grams.
+Everyday foods also get a simple name, "s", from simple_names.txt. Without a folder, only those names are updated.
 """
 import csv, json, os, sys
 
@@ -38,6 +39,8 @@ NUTRIENTS = [
     ("folate", 435, "Folate", "µg"),        # dietary folate equivalents
     ("b12", 418, "Vitamin B12", "µg"),
 ]
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(os.path.dirname(HERE), "FoodLog", "cnf.json")
 USER_MEASURE = "6"  # Measure_Type 6 is a household measure; 3 (refuse) and 9 (yield) aren't portions.
 
 
@@ -68,6 +71,24 @@ def build(folder):
     }
 
 
+def add_names(data):
+    """Each simple name's "n" is the name, "w" more words to find it by, "o" its place in the list."""
+    foods = {f["id"]: f for f in data["foods"]}
+    for f in foods.values():
+        f.pop("s", None)
+    names = set()
+    with open(os.path.join(HERE, "simple_names.txt"), encoding="utf-8") as lines:
+        for order, line in enumerate(l.strip() for l in lines):
+            if not line or line.startswith("#"):
+                continue
+            code, rest = line.split(" ", 1)
+            name, _, words = (p.strip() for p in rest.partition("|"))
+            food = foods[int(code)]
+            assert "s" not in food and name.lower() not in names, f"twice: {line}"
+            names.add(name.lower())
+            food["s"] = {"n": name, "w": words, "o": order}
+
+
 def check(data):
     foods = data["foods"]
     assert len(foods) == 5993, len(foods)
@@ -79,9 +100,14 @@ def check(data):
 
 
 if __name__ == "__main__":
-    data = build(sys.argv[1])
+    if len(sys.argv) > 1:
+        data = build(sys.argv[1])
+    else:
+        with open(OUT, encoding="utf-8") as f:
+            data = json.load(f)
+    add_names(data)
     check(data)
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "FoodLog", "cnf.json")
-    with open(out, "w", encoding="utf-8") as f:
+    with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(data['foods'])} foods -> {out} ({os.path.getsize(out) // 1024} KB)")
+    named = sum("s" in f for f in data["foods"])
+    print(f"{len(data['foods'])} foods, {named} with a simple name -> {OUT} ({os.path.getsize(OUT) // 1024} KB)")
