@@ -204,7 +204,7 @@ struct UnlockView: View {
                 ShareLink(item: ExportFile(name: name, data: store.data), preview: SharePreview(name)) { Text("Export everything").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderless)
             }
-            ViewThatFits {
+            ViewThatFits(in: .horizontal) {     // by width only: judged by height too, iOS 27 stacks them and cuts off the last
                 HStack(spacing: 24) { links }
                 VStack(spacing: 12) { links }
             }
