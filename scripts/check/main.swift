@@ -1,5 +1,5 @@
 // Checks the app's logic on the Mac, with the real nutrient file. From the folder that holds FoodLog.xcodeproj:
-//   swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
+//   swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
 import Foundation
 
 var cal = Calendar(identifier: .gregorian)
@@ -364,5 +364,121 @@ let began = Date(timeIntervalSince1970: 1_800_000_000)
 func left(_ seconds: Double) -> Int { trialDaysLeft(from: began, now: began.addingTimeInterval(seconds)) }
 assert(left(0) == 7 && left(1) == 7 && left(86400) == 6 && left(7 * 86400 - 1) == 1 && left(7 * 86400) == 0 && left(90 * 86400) == 0)
 assert(dayCount(1) == "1 day" && dayCount(7) == "7 days")
+
+// Nutrition labels, as the text read from a photo. The numbers are the first column's.
+func label(_ rows: String) -> LabelReading { LabelReader.parse(rows.components(separatedBy: "\n")) }
+let american = label("""
+Nutrition Facts
+8 servings per container
+Serving size 2/3 cup (55g)
+Amount per serving
+Calories 230
+% Daily Value*
+Total Fat 8g 10%
+Saturated Fat 1g 5%
+Trans Fat Og
+Cholestero! 0mg 0%
+Sodium 160mg 7%
+Total Carbohydrate 379 13%
+Dietary Fiber 4g 14%
+Total Sugars 12g
+Includes 10g Added Sugars 20%
+Protein 3g
+Vitamin D 2mcg 10%
+Calcium 260mg 20%
+Iron 8mg 45%
+* The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories
+Potassium 9000mg
+""")
+assert(american == LabelReading(values: ["kcal": 230, "fat": 8, "satFat": 1, "transFat": 0, "cholesterol": 0, "sodium": 160, "carbs": 37, "fibre": 4,
+                                         "sugars": 12, "protein": 3, "calcium": 260, "iron": 8], serving: "2/3 cup", amount: 55, ml: false), "\(american)")
+let canadian = label("""
+Nutrition Facts
+Valeur nutritive
+Per 1 cup (250 mL)
+pour 1 tasse (250 mL)
+Calories 110 % Daily Value*
+% valeur quotidienne*
+Fat / Lipides 2,5 g 3 %
+Saturated / saturés 1 5 g 8 %
++ Trans / trans 0.1 g
+Carbohydrate / Glucides 12 g
+Fibre / Fibres 0 g 0 %
+Sugars / Sucres less than 1 g 1 %
+Protein / Protéines 9 g
+Sodium 1,100 mg 5 %
+Iron / Fer 0 mg 0 %
+*5% or less is a little, 15% or more is a lot
+""")
+assert(canadian == LabelReading(values: ["kcal": 110, "fat": 2.5, "satFat": 1.5, "transFat": 0.1, "carbs": 12, "fibre": 0, "sugars": 0.5, "protein": 9,
+                                         "sodium": 1100, "iron": 0], serving: "1 cup", amount: 250, ml: true), "\(canadian)")
+let european = label("""
+Nutrition Per 100g Per 30g serving
+Energy 1592kJ 478kJ
+378kcal 113kcal
+Fat 2.4g 0.7g
+of which saturates 0.5g 0.2g
+Carbohydrate 68g 20g
+of which sugars 18g 5.4g
+Fibre 8.4g 2.5g
+Protein 12g 3.6g
+Salt 0.75g 0.23g
+Reference intake of an average adult (8400kJ/2000kcal)
+""")
+assert(european == LabelReading(values: ["kcal": 378, "fat": 2.4, "satFat": 0.5, "carbs": 68, "sugars": 18, "fibre": 8.4, "protein": 12, "sodium": 300],
+                                serving: "", amount: 100, ml: false), "\(european)")
+assert(label("Energy 418 kJ\nFat 1 g").values["kcal"] == 100)
+let paragraph = label("Nutrition Facts Serv. size: 1 bar (40g), Amount per serving: Calories 170, Total Fat 6g (8% DV), Sat. Fat 2.5g (13% DV), Total\nCarb. 26g (9% DV), Total Sugars 11g (Incl. 9g Added Sugars, 18% DV), Protein\n4g, Vit. D (0% DV), Iron\n1.1mg (6% DV)")
+assert(paragraph.values == ["kcal": 170, "fat": 6, "satFat": 2.5, "carbs": 26, "sugars": 11, "protein": 4, "iron": 1.1] && paragraph.serving == "1 bar", "\(paragraph)")
+// Only percentages, a day's worth, and more fat than food: left empty.
+let halfRead = label("Serving Size 1 cup (228g)\nCalories 250 Calories from Fat 110\nTotal Fat 1200g 18%\nCalcium 20% • Iron 4%\nTotal Fat Less than 65g 80g\nSodium Less than 2,400mg")
+assert(halfRead.values == ["kcal": 250] && label("INGREDIENTS: sugar, 2% milk fat, salt").values.isEmpty, "\(halfRead)")
+let vegetables = label("Per 125 mL (87 g) / par 125 mL (87 g)\nCalories 80\nFibre less than 1 g Sugars 5 g\nProtein <1 g 2 %\nTotal Fat Less than 65g")
+assert(vegetables == LabelReading(values: ["kcal": 80, "fibre": 0.5, "sugars": 5, "protein": 0.5], serving: "125 mL", amount: 87, ml: false), "\(vegetables)")
+assert(label("NET WT 12 OZ (340g)\nPer serving (30g)") == LabelReading(serving: "", amount: 30) && label("NET WT 12 OZ (340g)").amount == nil)
+let columns = "Typical values per 100g per 1/2 can (200g)\nEnergy 201kJ / 48kcal 402kJ / 96kcal\nFat 2.1g 4.2g"
+assert(label(columns) == LabelReading(values: ["kcal": 48, "fat": 2.1], amount: 100), "\(label(columns))")
+assert(label("per 1/2 can (200g)\nTypical values per 100g\nFat 2.1g 4.2g").amount == nil, "which column is which?")
+// The columns slipped below the fat on a curved can: empty, not a line off.
+let slipped = label("Fat 2.1g 4.2g\nof which saturates 0.2g\n0.49\nCarbohydrate 6.1g\n4.4g 12.2g\nof which sugars\n0.6g 8.8g\nFibre 0.8g 1.2g")
+assert(slipped.values == ["fat": 2.1, "satFat": 0.2], "\(slipped)")
+// The number beside each word, whatever order they were found in; a tall number stays with its line.
+func piece(_ t: String, _ x: Double, _ y: Double, _ h: Double = 20) -> LabelReader.Piece { .init(text: t, x0: x, x1: x + Double(t.count) * 10, y: y, height: h) }
+assert(LabelReader.rows([piece("10%", 300, 82), piece("230", 280, 44, 36), piece("Fat 8g", 0, 80), piece("Calories", 0, 46, 28), piece("Sodium", 0, 105)])
+       == ["Calories 230", "Fat 8g 10%", "Sodium"])
+assert(LabelReader.doubt(american.values, amount: 55) == nil && LabelReader.doubt(canadian.values, amount: 250) == nil && LabelReader.doubt(european.values, amount: 100) == nil)
+assert(LabelReader.doubt(["kcal": 230, "fat": 8, "carbs": 3, "protein": 3], amount: 55) != nil, "37 g read as 3 g")
+assert(LabelReader.doubt(["fat": 1, "satFat": 5], amount: nil) != nil && LabelReader.doubt(["carbs": 2, "sugars": 12], amount: nil) != nil)
+assert(LabelReader.doubt(["kcal": 230], amount: nil) == nil)
+
+// Widgets: the copy of the log they read.
+func eaten(_ day: String, _ meal: Meal, _ per100: [String: Double], _ g: Double = 100) -> Entry {
+    Entry(id: UUID().uuidString, date: day, meal: meal, ref: "cnf:2", name: "x", qty: g, unit: "g", unitGrams: 1, per100: per100, createdAt: .now, updatedAt: .now)
+}
+var diary = LogData()
+diary.put([eaten("2026-03-01", .lunch, ["kcal": 900]), eaten("2026-03-08", .lunch, ["kcal": 500]), eaten("2026-03-09", .lunch, ["kcal": 1900]),
+         eaten("2026-03-10", .breakfast, ["kcal": 300, "protein": 20], 200), eaten("2026-03-10", .lunch, ["kcal": 700, "sodium": 2500]), eaten("2026-03-11", .lunch, ["kcal": 100])])
+diary.groceries.add("milk"); diary.groceries.add("eggs"); diary.groceries.done = ["item:eggs"]
+var glance = Glance(diary, targets: ["kcal": .goal(2000), "protein": .min(50), "sodium": .max(2300), "iron": .min(18), "fat": .goal(75)], burned: ["2026-03-10": 200, "2026-02-01": 9],
+                    nutrients: [.init(key: "kcal", name: "Calories", unit: "kcal"), .init(key: "protein", name: "Protein", unit: "g"), .init(key: "sodium", name: "Sodium", unit: "mg")],
+                    highlight: "teal", today: "2026-03-10")
+assert(glance.days.keys.sorted() == ["2026-03-08", "2026-03-09", "2026-03-10", "2026-03-11"], "a week, and what's logged ahead")
+assert(glance.days["2026-03-10"]?.meals == ["breakfast": 600, "lunch": 700] && glance.burned == ["2026-03-10": 200])
+assert(glance.rest("kcal", "2026-03-10") == ("900", "kcal left", false), "2,000 and 200 burned, less 1,300")
+assert(glance.rest("protein", "2026-03-10") == ("10", "g to go", false) && glance.rest("sodium", "2026-03-10") == ("200", "mg over", true))
+assert(glance.rest("iron", "2026-03-10") == (nil, "Not listed", false) && glance.rest("protein", "2026-03-12") == ("50", "g to go", false))
+glance.days["2026-03-10"]!.amounts["protein"] = 80
+assert(glance.rest("protein", "2026-03-10") == (nil, "On target", false) && glance.progress("protein", "2026-03-10") == 1.6)
+assert(["2026-03-10", "2026-03-11", "2026-03-12"].map(glance.streak) == [3, 4, 0], "the row goes on after midnight, and ends when a day is missed")
+assert(glance.list.map(\.name) == ["Milk", "Eggs"])
+glance.tick("item:milk"); glance.tick("item:eggs"); glance.tick("item:eggs"); glance.tick("gone")
+assert(glance.ticked == ["item:milk"], "ticked twice is as it was")
+assert(!glance.list.contains { !$0.done }, "both are bought")
+assert(try! JSONDecoder().decode(Glance.self, from: JSONEncoder().encode(glance)) == glance)
+let toronto = { var c = Day.calendar; c.timeZone = TimeZone(identifier: "America/Toronto")!; return c }()
+let noon = toronto.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 12))!     // the clocks go forward that night
+let turns = Meal.changes(after: noon, toronto)
+assert(turns.count == 10 && turns == turns.sorted() && toronto.component(.hour, from: turns[0]) == 14 && turns.last == toronto.date(from: DateComponents(year: 2026, month: 3, day: 9)), "\(turns)")
+assert(Meal.at(turns[4], toronto) == .breakfast && Meal.at(turns[0], toronto) == .snack)
 
 print("logic OK")

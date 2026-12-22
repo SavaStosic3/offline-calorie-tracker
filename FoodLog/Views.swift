@@ -3,17 +3,28 @@ import SwiftUI
 /// The diary, recipes, groceries, trends and settings as tabs, sharing one store.
 struct MainView: View {
     let store: Store
+    @State private var tab = "today"
+    @State private var adding: AddRequest?
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        TabView {
-            TodayView(store: store).tabItem { Label("Diary", systemImage: "fork.knife") }
-            RecipesView(store: store).tabItem { Label("Recipes", systemImage: "book") }
-            GroceriesView(store: store).tabItem { Label("Groceries", systemImage: "cart") }
-            DashboardView(store: store).tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }
-            SettingsView(store: store).tabItem { Label("Settings", systemImage: "gearshape") }
+        TabView(selection: $tab) {
+            TodayView(store: store, adding: $adding).tabItem { Label("Diary", systemImage: "fork.knife") }.tag("today")
+            RecipesView(store: store).tabItem { Label("Recipes", systemImage: "book") }.tag("recipes")
+            GroceriesView(store: store).tabItem { Label("Groceries", systemImage: "cart") }.tag("groceries")
+            DashboardView(store: store).tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }.tag("trends")
+            SettingsView(store: store).tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
         }
         .onChange(of: phase) { if phase == .active { store.rollDay() } }
+        // A tap in a widget: forkstead://trends opens a tab, forkstead://add/scan/lunch a way to add food.
+        .onOpenURL { url in
+            let path = url.pathComponents.dropFirst()
+            tab = url.host() == "add" ? "today" : url.host() ?? tab
+            if tab == "today" { store.day = Day.string(.now) }
+            if url.host() == "add", let start = path.first.flatMap(AddStart.init) {
+                adding = AddRequest(start: start, meal: path.dropFirst().first.flatMap(Meal.init))
+            }
+        }
         // Tapping a number selects it, so typing replaces it.
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { n in
             guard let field = n.object as? UITextField, field.keyboardType == .decimalPad else { return }
@@ -30,7 +41,7 @@ struct AddRequest: Identifiable {
 
 struct TodayView: View {
     let store: Store
-    @State private var adding: AddRequest?
+    @Binding var adding: AddRequest?
     @State private var editing: Entry?
     @State private var copying: CopyRequest?
     @State private var calendar = false

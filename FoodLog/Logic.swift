@@ -273,6 +273,16 @@ nonisolated enum Meal: String, Codable, CaseIterable, Hashable, Sendable {
         default: return .snack
         }
     }
+
+    /// When the meal or the day next changes, until the end of tomorrow.
+    static func changes(after now: Date, _ cal: Calendar = Day.calendar) -> [Date] {
+        [0, 1, 2].flatMap { day in
+            [(0, 0), (4, 0), (10, 30), (14, 30), (17, 0), (21, 0)].compactMap { h, m in
+                cal.date(bySettingHour: h, minute: m, second: 0, of: cal.date(byAdding: .day, value: day, to: now)!)
+            }
+        }
+        .filter { $0 > now && $0 <= cal.startOfDay(for: cal.date(byAdding: .day, value: 2, to: now)!) }
+    }
 }
 
 /// Days as yyyy-MM-dd in the phone's time zone, in the Gregorian calendar whatever calendar the phone shows.
@@ -304,6 +314,14 @@ nonisolated func normalizeBarcode(_ raw: String) -> String? {
     default: return nil
     }
 }
+
+nonisolated func number(_ v: Double, _ unit: String) -> String {
+    v.formatted(.number.precision(.fractionLength(0...(unit == "g" || v < 10 ? 1 : 0))))
+}
+
+nonisolated func format(_ v: Double, _ unit: String) -> String { number(v, unit) + " " + unit }
+
+nonisolated func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 
 nonisolated func round3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
 
@@ -450,6 +468,14 @@ nonisolated struct Target: Codable, Hashable, Sendable {
         case .min: return v >= value ? .on : .under
         case .max: return v <= value ? .on : .over
         case .goal: return v < value * 0.9 ? .under : v > value * 1.1 ? .over : .on
+        }
+    }
+
+    func short(_ unit: String) -> String {
+        switch kind {
+        case .goal: format(value, unit)
+        case .min: "≥ " + format(value, unit)
+        case .max: "≤ " + format(value, unit)
         }
     }
 

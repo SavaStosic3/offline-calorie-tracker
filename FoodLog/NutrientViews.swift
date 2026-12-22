@@ -58,14 +58,6 @@ func color(_ s: Target.Status) -> Color {
 }
 
 extension Target {
-    func short(_ unit: String) -> String {
-        switch kind {
-        case .goal: format(value, unit)
-        case .min: "≥ " + format(value, unit)
-        case .max: "≤ " + format(value, unit)
-        }
-    }
-
     func label(_ unit: String) -> String {
         switch kind {
         case .goal: format(value, unit)
@@ -74,8 +66,6 @@ extension Target {
         }
     }
 }
-
-func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
 
 /// Every nutrient as a percentage of its target, with how complete its data is.
 struct MicrosView: View {

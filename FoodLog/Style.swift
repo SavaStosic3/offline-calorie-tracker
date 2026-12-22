@@ -7,23 +7,6 @@ enum Appearance: String, CaseIterable {
     var scheme: ColorScheme? { self == .light ? .light : self == .dark ? .dark : nil }
 }
 
-/// The colour of buttons, links, tabs and ticks. Nutrients keep their own, below.
-enum Highlight: String, CaseIterable {
-    case orange, red, pink, purple, indigo, blue, teal, green
-    var color: Color {
-        switch self {
-        case .orange: .orange
-        case .red: .red
-        case .pink: .pink
-        case .purple: .purple
-        case .indigo: .indigo
-        case .blue: .blue
-        case .teal: .teal
-        case .green: .green
-        }
-    }
-}
-
 /// A row of swatches, the chosen one ticked.
 struct HighlightPicker: View {
     @Binding var selection: Highlight
@@ -42,73 +25,6 @@ struct HighlightPicker: View {
             }
         }
         .accessibilityElement(children: .contain).accessibilityLabel("Highlight color")
-    }
-}
-
-/// Energy and the three macros keep one colour each, everywhere they appear.
-func hue(_ key: String) -> Color {
-    switch key {
-    case "kcal": .orange
-    case "protein": .green
-    case "carbs": .blue
-    case "fat": .pink
-    default: .teal
-    }
-}
-
-extension Meal {
-    var icon: String {
-        switch self {
-        case .breakfast: "sunrise.fill"
-        case .lunch: "sun.max.fill"
-        case .dinner: "moon.stars.fill"
-        case .snack: "carrot.fill"
-        }
-    }
-    var color: Color {
-        switch self {
-        case .breakfast: .orange
-        case .lunch: .yellow
-        case .dinner: .indigo
-        case .snack: .green
-        }
-    }
-}
-
-/// A ring filled to `progress` (past 1 it stays full). The numbers beside it carry the meaning, so screen readers skip it.
-struct Ring: View {
-    let progress: Double
-    let color: Color
-    var width: CGFloat = 10
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(color.opacity(0.18), lineWidth: width)
-            Circle().trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .animation(.snappy, value: progress)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A thick rounded bar filled to `progress`.
-struct Bar: View {
-    let progress: Double
-    let color: Color
-    var height: CGFloat = 8
-
-    var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(color.opacity(0.18))
-                Capsule().fill(color).frame(width: g.size.width * min(max(progress, 0), 1))
-            }
-        }
-        .frame(height: height)
-        .animation(.snappy, value: progress)
-        .accessibilityHidden(true)
     }
 }
 

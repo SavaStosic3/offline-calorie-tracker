@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import PhotosUI
 import VisionKit
 
 enum AddStart: String, Identifiable { case search, scan, quick; var id: String { rawValue } }
@@ -172,7 +173,7 @@ struct ScanView: View {
                     }
                     if busy { ProgressView("Looking up…") }
                     if let message { Text(message).foregroundStyle(.secondary) }
-                    if let failed { Button("Enter the label instead") { path.append(.label(code: failed, prefill: nil)) } }
+                    if let failed { Button("Add it from its label") { path.append(.label(code: failed, prefill: nil)) } }
                 }
             }
             .frame(height: 220)
@@ -453,13 +454,33 @@ struct QuickAddView: View {
     }
 }
 
-func format(_ v: Double, _ unit: String) -> String {
-    let digits = unit == "g" || v < 10 ? 1 : 0
-    return v.formatted(.number.precision(.fractionLength(0...digits))) + " " + unit
+/// The iPhone's own camera screen, for one photo.
+struct Camera: UIViewControllerRepresentable {
+    let onPhoto: (Data) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let vc = UIImagePickerController()
+        vc.sourceType = .camera
+        vc.delegate = context.coordinator
+        return vc
+    }
+    func updateUIViewController(_ vc: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(onPhoto: onPhoto, close: dismiss) }
+
+    final class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
+        let onPhoto: (Data) -> Void, close: DismissAction
+        init(onPhoto: @escaping (Data) -> Void, close: DismissAction) { self.onPhoto = onPhoto; self.close = close }
+        func imagePickerController(_ p: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let photo = (info[.originalImage] as? UIImage)?.jpegData(compressionQuality: 0.9) { onPhoto(photo) }
+            close()
+        }
+        func imagePickerControllerDidCancel(_ p: UIImagePickerController) { close() }
+    }
 }
 
-/// A product's Nutrition Facts label: typed in once for an unknown barcode, which is then known on every later scan,
-/// or corrected for a food you already have (`editing`).
+/// A product's Nutrition Facts label: read from a photo or typed in, once for an unknown barcode, which is then known on
+/// every later scan, or corrected for a food you already have (`editing`).
 struct LabelView: View {
     let store: Store
     let code: String
@@ -472,6 +493,11 @@ struct LabelView: View {
     @State private var servingAmount: Double?
     @State private var ml = false
     @State private var values: [String: Double] = [:]
+    @State private var camera = false
+    @State private var picked: PhotosPickerItem?
+    @State private var reading = false
+    @State private var photographed = false     // the numbers come from a photo, so they need a check
+    @State private var photoNote = "The photo is read on this iPhone, with no connection, and isn't kept."
 
     /// The 13 values on a Canadian Nutrition Facts table, per serving.
     private static let label = ["kcal", "fat", "satFat", "transFat", "carbs", "fibre", "sugars", "protein",
@@ -498,8 +524,20 @@ struct LabelView: View {
                 TextField("Brand (optional)", text: $brand)
             } footer: {
                 Text(editing ? "Days already logged and saved recipes keep the numbers they had."
-                             : "Barcode \(code) isn't known yet. Enter its label once and it's recognized from then on.")
+                             : "Barcode \(code) isn't known yet. Add its label once and it's recognized from then on.")
             }
+            Section {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button(action: openCamera) { Label("Take a photo of the label", systemImage: "camera") }
+                }
+                PhotosPicker(selection: $picked, matching: .images) { Label("Choose a photo of it", systemImage: "photo") }
+                if reading { ProgressView("Reading the label…") }
+            } header: {
+                Text("Fill in from a photo")
+            } footer: {
+                Text(photoNote)
+            }
+            .disabled(reading)
             Section("Serving size, as on the label") {
                 TextField("Description (optional), e.g. 2 slices", text: $serving)
                 HStack {
@@ -509,7 +547,10 @@ struct LabelView: View {
                 }
             }
             Section {
-                ForEach(Self.label, id: \.self) { NutrientField(key: $0, value: $values[$0]) }
+                if photographed, let doubt = LabelReader.doubt(values, amount: servingAmount) {
+                    Label(doubt, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                ForEach(Self.label, id: \.self) { NutrientField(key: $0, value: $values[$0], prompt: photographed ? "Not found" : "") }
             } header: {
                 Text("Per serving")
             } footer: {
@@ -524,6 +565,41 @@ struct LabelView: View {
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (servingAmount ?? 0) <= 0 || values["kcal"] == nil)
             }
         }
+        .fullScreenCover(isPresented: $camera) { Camera { photo in Task { await fill(from: photo) } }.ignoresSafeArea() }
+        .task(id: picked) {
+            guard let picked else { return }
+            if let photo = try? await picked.loadTransferable(type: Data.self) { await fill(from: photo) }
+            else { photoNote = "That photo couldn't be opened. If it's in iCloud, it has to be downloaded first." }
+            self.picked = nil           // so the same photo can be picked again
+        }
+    }
+
+    private func openCamera() {
+        Task {
+            if await AVCaptureDevice.requestAccess(for: .video) { camera = true }
+            else { photoNote = "The camera is off for Forkstead. Allow it in the iPhone's Settings, or choose a photo." }
+        }
+    }
+
+    private func fill(from photo: Data) async {
+        reading = true
+        let read = await LabelReader.read(photo)
+        reading = false
+        defer { AccessibilityNotification.Announcement(photoNote).post() }
+        guard let read else {
+            photoNote = "No nutrition label could be read there. Fill the picture with the label, straight on and in good light."
+            return
+        }
+        // The first photo replaces what's here. The next ones add what it missed, unless they show another serving size.
+        if !photographed || (servingAmount != nil && read.amount != nil && read.amount != servingAmount) {
+            (values, serving, servingAmount) = ([:], "", nil)
+        }
+        photographed = true
+        values.merge(read.values) { old, _ in old }         // it may have been corrected by hand
+        if servingAmount == nil, let amount = read.amount { (serving, servingAmount, ml) = (read.serving, amount, read.ml) }
+        photoNote = "Found \(values.count) of \(Self.label.count) lines. Check them against the label before you save."
+            + (servingAmount == nil ? " The serving size wasn't readable, so type it in." : "")
+            + (values.count < Self.label.count ? " Another photo adds what's missing." : "")
     }
 
     private func save() {

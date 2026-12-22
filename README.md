@@ -18,12 +18,16 @@ vitamins and minerals against your own targets. Everything you log stays on your
 ## Features
 
 - **Fast logging.** Scan a barcode, search, pick a recent food, copy a meal or a whole day, or quick-add calories.
+- **Label photos.** A product nobody has listed yet? Photograph its nutrition label and the numbers are filled in for you to check.
+  The iPhone reads it by itself, so it works offline.
 - **5,993 foods built in.** The Canadian Nutrient File works offline. Packaged foods come from Open Food Facts.
 - **27 nutrients.** Calories, macros, 7 minerals and 11 vitamins, each with a target you can change.
 - **Honest numbers.** A nutrient a food doesn't list counts as unknown, not zero, and totals say how complete their data is.
 - **Recipes.** Build your own, import one from a link or a pasted ingredient list, or start with the 16 included.
 - **Grocery list.** Pick recipes and their ingredients are added up, ready to tick off.
 - **Trends.** Averages, days on target, top sources and a chart, over any dates.
+- **Widgets.** Today's calories and macros, one-tap logging, your week, any single nutrient, and a grocery list you can tick off,
+  on the Home Screen and the Lock Screen.
 - **Apple Health, if you want it.** Writes what you eat, and reads your active calories and weight.
 - **Looks the way you like.** Light, dark or like your iPhone, in one of eight highlight colors. Large text and VoiceOver work too.
 
@@ -58,7 +62,8 @@ payment for life. A copy you build yourself from Xcode has no trial and nothing 
    A free Apple account works too, but the app then has to be reinstalled every 7 days.
 3. **Run it.** Open `FoodLog.xcodeproj`, pick your iPhone and press Run.
 
-To just try it, skip step 2 and pick a simulator. The simulator has no camera, so type a barcode instead of scanning it.
+To just try it, skip step 2 and pick a simulator. The simulator has no camera, so type a barcode instead of scanning it,
+and choose a photo of a label instead of taking one.
 
 ## Good to know
 
@@ -68,6 +73,8 @@ To just try it, skip step 2 and pick a simulator. The simulator has no camera, s
 - Recipe links work on sites that put a standard recipe description in the page and let apps read it. For the rest, paste
   the ingredient list. You check each ingredient before saving.
 - Apple Health gets the last 60 days, then each change as you make it.
+- Label photos work with U.S., Canadian and most European labels in English or French. Flat, sharp and well lit reads best;
+  a line it can't read stays empty.
 - Nutrition data can be incomplete or wrong, and this app is not medical advice. Check the label when it matters.
 - The project was called Food Log before version 1.1, and the code still uses that name.
 
@@ -78,17 +85,20 @@ See also the [website](https://savastosic3.github.io/offline-calorie-tracker/), 
 The app is SwiftUI with no outside packages. To check its logic on the Mac:
 
 ```bash
-swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
+swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
 ```
 
 | File | What's in it |
 |---|---|
 | `Logic.swift` | Foods, entries, recipes, targets, totals, search and recipe import, with no UI |
 | `FoodFile.swift`, `cnf.json` | The built-in food list, made by `scripts/build_cnf.py` |
+| `FoodLogWidget/` | The widgets. They read the small copy of the log that `Glance.swift` saves for them |
+| `LabelReader.swift` | Reading a nutrition label from a photo, with Apple's Vision framework |
 | `Files.swift`, `Store.swift` | The files on the phone, exports, and the app's state |
 | `Health.swift` | Reading from and writing to Apple Health |
 | `Unlock.swift`, `Welcome.swift` | The free trial, the one-time purchase and the welcome page, in Release builds only |
 | `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `SettingsView.swift`, `Style.swift` | The screens |
+| `Shared.swift` | Colors and shapes the app and its widgets both draw with |
 
 Comments that start with `ponytail:` mark a deliberate shortcut and say when to replace it.
 

@@ -15,6 +15,9 @@ account, no subscription, no ads and no tracking. It's coming to the App Store, 
 ## What it does
 
 - **Logs food fast:** scan a barcode, search, pick a recent food, copy a meal or a day, or quick-add calories.
+- **Reads nutrition labels (from version 1.2):** photograph the label of a product it doesn't know, and check the numbers it fills in.
+- **Widgets (from version 1.2):** calories and macros left today, one-tap logging, your week, any single nutrient, and a grocery list you can tick off,
+  on the Home Screen and Lock Screen.
 - **Works offline:** 5,993 foods from Health Canada's Canadian Nutrient File are built in.
 - **Tracks 27 nutrients:** calories, macros, 7 minerals and 11 vitamins, each with a target you can change.
 - **Handles recipes:** build your own, import one from a link, or start with the 16 included. A grocery list adds up their ingredients.
@@ -29,7 +32,7 @@ Yes. Forkstead has no sign-up and no server. You open it and start logging, and 
 
 ### Does it work offline?
 
-Yes. Search, logging, recipes, groceries and trends all work with no connection. It goes online only to look up a new barcode,
+Yes. Search, logging, label photos, recipes, groceries and trends all work with no connection. It goes online only to look up a new barcode,
 search Open Food Facts or import a recipe link.
 
 ### Is there a subscription?
@@ -45,11 +48,12 @@ food's data doesn't list a nutrient, Forkstead says "unknown" instead of countin
 ### Where does the food data come from?
 
 The built-in foods come from the Canadian Nutrient File 2026 by Health Canada. Packaged foods come from Open Food Facts, a public
-database. You can also type in any label.
+database. For anything else, type in the nutrition label or, from version 1.2, photograph it.
 
 ### Does it use AI to guess calories from photos?
 
-No. Numbers come from food databases, labels and what you enter.
+No. Numbers come from food databases, labels and what you enter. From version 1.2 it can read the numbers printed on a nutrition label from a photo,
+which happens on your iPhone, but it never guesses from a picture of food.
 
 ### Can I export my food diary?
 
@@ -69,6 +73,6 @@ Forkstead isn't medical advice, and isn't affiliated with Health Canada, Open Fo
 {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Forkstead", "operatingSystem": "iOS 17 or later",
  "applicationCategory": "HealthApplication", "url": "https://savastosic3.github.io/offline-calorie-tracker/",
  "description": "An offline calorie tracker for iPhone. Counts calories, macros, vitamins and minerals with no account, no ads and no subscription.",
- "featureList": ["Works offline", "No account", "Barcode scanner", "27 nutrients", "Recipes and grocery list", "Apple Health", "CSV export"],
+ "featureList": ["Works offline", "No account", "Barcode scanner", "Nutrition label reader", "27 nutrients", "Recipes and grocery list", "Apple Health", "CSV export"],
  "isBasedOn": "https://github.com/SavaStosic3/offline-calorie-tracker"}
 </script>
