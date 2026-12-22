@@ -13,9 +13,9 @@ tracking. There is no Forkstead server.
 
 - Everything you log: foods, amounts, meals and days.
 - Your recipes and their photos, saved foods, targets, grocery list and settings.
-- From version 1.2, if you set a weight goal: your goal, weight, height, birth year, sex and how active you are.
+- If you set a weight goal: your goal, weight, height, birth year, sex and how active you are.
 
-From version 1.2, widgets show a small copy of the last days, your targets and your grocery list. It's kept on the iPhone too. A widget on the Lock
+Widgets show a small copy of the last days, your targets and your grocery list. It's kept on the iPhone too. A widget on the Lock
 Screen can be seen by anyone who sees your phone.
 
 If you back up your iPhone, the backup includes these. Backups are between you and Apple. An export you make in
@@ -42,7 +42,7 @@ sent. See [Open Food Facts' privacy policy](https://world.openfoodfacts.org/priv
 This is off until you turn it on in Settings, and iOS then asks you what to allow.
 
 - **Writes:** the calories, macros, vitamins and minerals you log.
-- **Reads:** the active calories you burn, to raise the day's calorie goal, and your weight, to show it in Trends. From version 1.2, both also
+- **Reads:** the active calories you burn, to raise the day's calorie goal, and your weight, to show it in Trends. Both also
   keep your weight goal up to date.
 
 What the app reads from Health is shown in the app and its widgets. For the widgets, the last days' active calories are kept on the
@@ -52,7 +52,7 @@ Health app.
 
 ## Camera and photos
 
-The camera is used to read barcodes and, from version 1.2, to photograph a nutrition label when you tap **Take a photo of the label**. Your iPhone reads
+The camera is used to read barcodes and to photograph a nutrition label when you tap **Take a photo of the label**. Your iPhone reads
 the label itself, with no connection. The photo isn't kept or sent anywhere, only the numbers you save. The app sees only the photos
 you pick for a recipe or a label.
 

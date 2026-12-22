@@ -10,6 +10,8 @@
 
 <img src="docs/diary.webp" width="205" alt="The diary: a day's calories, macros and meals against their targets"> <img src="docs/recipes.webp" width="205" alt="The recipes, each with a photo, calories and protein per serving"> <img src="docs/groceries.webp" width="205" alt="The grocery list, with ingredients added up across recipes"> <img src="docs/trends.webp" width="205" alt="Trends over 30 days, in dark mode">
 
+<img src="docs/widgets.webp" width="205" alt="Home Screen widgets: calories left today, each meal, potassium, and one tap to add dinner"> <img src="docs/widgets-more.webp" width="205" alt="More widgets: this week's calories, search, scan and quick add, and the grocery list"> <img src="docs/lock-screen.webp" width="205" alt="Lock Screen widgets: calories and macros left, scan a barcode, and protein">
+
 </div>
 
 Forkstead is an open-source food diary. Scan a barcode, search a food or log a recipe, and see your calories, macros,
