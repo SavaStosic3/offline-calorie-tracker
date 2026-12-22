@@ -46,6 +46,8 @@ There is no account, no server, no ads and no tracking. The app goes online only
 | Search packaged foods | Open Food Facts | Your search words and your iPhone's region |
 | Import a recipe from a link | That website | A request for the page |
 
+The App Store version also asks Apple whether you've started the free trial or bought the app.
+
 Your log is kept in plain JSON files in the app and in your iPhone's own backups. Deleting the app
 deletes it from the phone. In **Settings → Your data** you can export everything as one file and load it back later or on a new
 phone. You can also export the log as a CSV spreadsheet. The [privacy policy](docs/privacy.md) has the details.
@@ -101,7 +103,7 @@ swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift Foo
 | `FoodFile.swift`, `cnf.json` | The built-in food list, made by `scripts/build_cnf.py`. The short names are in `scripts/simple_names.txt` |
 | `FoodLogWidget/` | The widgets. They read the small copy of the log that `Glance.swift` saves for them |
 | `LabelReader.swift` | Reading a nutrition label from a photo, with Apple's Vision framework |
-| `Files.swift`, `Store.swift` | The files on the phone, exports, and the app's state |
+| `FoodLogApp.swift`, `Files.swift`, `Store.swift` | The app's start, the files on the phone, exports, and the app's state |
 | `Health.swift` | Reading from and writing to Apple Health |
 | `Unlock.swift`, `Welcome.swift` | The free trial, the one-time purchase and the welcome page, in Release builds only |
 | `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `PlanView.swift`, `SettingsView.swift`, `Style.swift` | The screens |
