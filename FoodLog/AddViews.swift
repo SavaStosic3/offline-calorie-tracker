@@ -144,22 +144,25 @@ struct ScanView: View {
     @State private var message: String?
     @State private var failed: String?
     @State private var active = true
+    @State private var allowed: Bool?       // the camera; nil until iOS has the answer
 
     var body: some View {
         VStack(spacing: 0) {
-            if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+            if !DataScannerViewController.isSupported {
+                ContentUnavailableView("No camera scanning here", systemImage: "barcode.viewfinder",
+                                       description: Text("Type the number under the barcode instead."))
+            } else if allowed == nil {
+                Color.black
+            } else if allowed == true, DataScannerViewController.isAvailable {
                 Scanner { if active { handle($0) } }
-            } else if DataScannerViewController.isSupported, AVCaptureDevice.authorizationStatus(for: .video) == .denied {
+            } else {
                 ContentUnavailableView {
-                    Label("The camera is off for Food Log", systemImage: "barcode.viewfinder")
+                    Label("The camera is off for Forkstead", systemImage: "barcode.viewfinder")
                 } description: {
                     Text("Allow it in the iPhone's Settings, or type the number under the barcode.")
                 } actions: {
                     Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
                 }
-            } else {
-                ContentUnavailableView("No camera scanning here", systemImage: "barcode.viewfinder",
-                                       description: Text("Type the number under the barcode instead."))
             }
             Form {
                 Section {
@@ -177,6 +180,7 @@ struct ScanView: View {
         .navigationTitle("Scan")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { active = true }
+        .task { if DataScannerViewController.isSupported { allowed = await AVCaptureDevice.requestAccess(for: .video) } }
     }
 
     private func handle(_ raw: String) {

@@ -26,9 +26,9 @@ nonisolated struct LogData: Codable, Equatable, Sendable {
     init(export: Data) throws {
         struct Header: Decodable { let version: Int }
         guard let v = try? JSONDecoder().decode(Header.self, from: export).version else {
-            throw Unreadable(errorDescription: "This file isn't a Food Log export.")
+            throw Unreadable(errorDescription: "This file isn't a Forkstead export.")
         }
-        guard v == 1 else { throw Unreadable(errorDescription: "This export is from a newer version of Food Log. Update the app, then try again.") }
+        guard v == 1 else { throw Unreadable(errorDescription: "This export is from a newer version of Forkstead. Update the app, then try again.") }
         do { self = try JSONDecoder().decode(LogData.self, from: export) }
         catch { throw Unreadable(errorDescription: "This export is damaged, so nothing was loaded.") }
         guard entries.allSatisfy({ Day.isValid($0.date) }) else {

@@ -40,7 +40,7 @@ final class Health {
             return false
         }
         let ok = hk.authorizationStatus(for: HKQuantityType(.dietaryEnergyConsumed)) == .sharingAuthorized
-        error = ok ? nil : "Health didn't allow it. In the Health app, tap your picture, then Apps, Food Log, and turn on Dietary Energy."
+        error = ok ? nil : "Health didn't allow it. In the Health app, tap your picture, then Apps, Forkstead, and turn on Dietary Energy."
         return ok
     }
 

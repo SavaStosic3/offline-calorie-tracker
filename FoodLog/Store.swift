@@ -140,7 +140,7 @@ final class Store {
     /// A reply from Open Food Facts, or why there isn't one.
     private func askOFF(_ url: URL, timeout: Double, ok: [Int] = [200], offline: String) async -> (data: Data?, problem: String) {
         var req = URLRequest(url: url, timeoutInterval: timeout)
-        req.setValue("FoodLog/1.0 (iOS app)", forHTTPHeaderField: "User-Agent")   // they ask apps to say who they are
+        req.setValue("Forkstead/\(Bundle.main.version) (iOS app)", forHTTPHeaderField: "User-Agent")   // they ask apps to say who they are
         guard let (data, resp) = try? await URLSession.private.data(for: req) else { return (nil, offline) }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if status == 429 { return (nil, "Open Food Facts is busy. Try again in a minute.") }
@@ -235,6 +235,10 @@ final class Store {
     private func writeLog(_ months: Set<String>) {
         for m in months { write(data.entries.filter { Files.month($0) == m }, m) }
     }
+}
+
+extension Bundle {
+    var version: String { infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
 }
 
 extension URLSession {

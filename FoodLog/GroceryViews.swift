@@ -20,6 +20,7 @@ struct GroceriesView: View {
                     ForEach(lines) { l in
                         Button { toggle(l.id) } label: { GroceryRow(line: l) }
                             .tint(.primary)
+                            .accessibilityAddTraits(l.done ? .isSelected : [])
                             .swipeActions {
                                 if l.typed {
                                     Button("Delete", role: .destructive) {

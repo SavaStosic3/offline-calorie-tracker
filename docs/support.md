@@ -1,0 +1,30 @@
+---
+title: Help and support
+description: Answers to common questions about Forkstead, and how to report a problem.
+---
+# Forkstead Support
+
+**Found a bug, or have a question?** [Open an issue](https://github.com/SavaStosic3/offline-calorie-tracker/issues/new/choose).
+Issues are public, so please leave out anything personal. For a security problem, use
+[Report a vulnerability](https://github.com/SavaStosic3/offline-calorie-tracker/security/advisories/new), which is private.
+
+## Common questions
+
+**How do I set my calorie goal?** Settings → Daily targets → Calories. Every other nutrient has its own target there too.
+
+**A barcode isn't found.** Type in the label once. From then on the app knows that barcode, with no connection.
+
+**A product's numbers are wrong.** Correct them in Settings → My foods. Days you already logged keep the numbers they had.
+
+**Why does a vitamin say "unknown"?** The food's data doesn't list it. Forkstead shows that rather than counting it as zero.
+
+**A recipe link doesn't import.** Some sites don't let apps read their pages. Copy the ingredient list and paste that instead.
+
+**Apple Health isn't filling in.** In the Health app, tap your picture, then Apps → Forkstead, and turn on what you want to share.
+
+**How do I move to a new iPhone?** An iPhone backup brings everything along. Or use Settings → Export everything on the old phone,
+then Load from an export on the new one.
+
+**I deleted the app. Can I get my log back?** Only from an iPhone backup or an export. There's no other copy.
+
+[Privacy policy](privacy.md) · [Terms of use](terms.md) · [Source code](https://github.com/SavaStosic3/offline-calorie-tracker)

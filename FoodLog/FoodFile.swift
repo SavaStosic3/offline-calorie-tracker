@@ -48,8 +48,11 @@ struct FoodFile: Decodable {
         return Food(ref: "cnf:\(row.id)", name: row.name, per100: per100, measures: Food.distinct(row.measures), source: "cnf")
     }
 
-    /// Display name and unit for a nutrient key.
-    static func nutrient(_ key: String) -> Nutrient { shared.nutrients.first { $0.key == key }! }
+    /// Display name and unit for a nutrient key. The file is Canadian, so "Fibre" is spelled as this phone's region does.
+    static func nutrient(_ key: String) -> Nutrient {
+        let n = shared.nutrients.first { $0.key == key }!
+        return key == "fibre" && Locale.current.region == .unitedStates ? Nutrient(key: key, name: "Fiber", unit: n.unit) : n
+    }
 
     /// The CSV export's nutrient columns.
     static let csvColumns = Nutrients.all.map { let n = nutrient($0); return "\(n.name) (\(n.unit))" }

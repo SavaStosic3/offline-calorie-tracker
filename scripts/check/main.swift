@@ -185,6 +185,11 @@ assert(parsed(RecipeImport.clean("1 cup extra-firm tofu* ((8 ounces yields ~1 cu
 
 // Matching and amounts, on the real nutrient file.
 let nutrientFile = try! JSONDecoder().decode(FoodFile.self, from: Data(contentsOf: URL(fileURLWithPath: "FoodLog/cnf.json")))
+
+// American words find the Canadian file's foods.
+let fileItems = nutrientFile.foods.map { SearchItem(ref: "cnf:\($0.id)", name: $0.name, brand: nil, own: false) }
+for q in ["bell pepper", "Heavy cream", "fiber", "flavored milk", "american cheese", "jello"] { assert(!search(q, in: fileItems).isEmpty, q) }
+assert(search("zzz", in: fileItems).isEmpty)
 let rows = Dictionary(uniqueKeysWithValues: nutrientFile.foods.map { ($0.id, $0) })
 for (name, id) in RecipeImport.aliases { assert(rows[id] != nil, "alias \(name): no food \(id)") }
 let cnfItems = nutrientFile.foods.map { SearchItem(ref: "cnf:\($0.id)", name: $0.name, brand: nil, own: false) }

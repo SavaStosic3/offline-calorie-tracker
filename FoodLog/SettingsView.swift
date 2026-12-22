@@ -52,7 +52,7 @@ struct SettingsView: View {
                 }
                 Section {
                     let day = Day.string(.now)
-                    let all = "Food Log export \(day).json", sheet = "Food Log \(day).csv"
+                    let all = "Forkstead export \(day).json", sheet = "Forkstead \(day).csv"
                     ShareLink(item: ExportFile(name: all, data: store.data), preview: SharePreview(all)) {
                         Label("Export everything", systemImage: "square.and.arrow.up")
                     }
@@ -70,17 +70,20 @@ struct SettingsView: View {
                 Section {
                     Text("No account, no ads and no tracking. The internet is used only when you scan a barcode you haven't saved or search Open Food Facts, which sends the barcode, or your words and country, and when you import a recipe, which opens its page.")
                         .font(.footnote).foregroundStyle(.secondary)
+                    Link("Privacy policy", destination: Pages.privacy)
+                    Link("Terms of use", destination: Pages.terms)
                 } header: {
                     Text("Privacy")
                 }
                 Section {
-                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+                    LabeledContent("Version", value: Bundle.main.version)
+                    Link("Help and support", destination: Pages.support)
                     Link("Canadian Nutrient File", destination: URL(string: "https://food-nutrition.canada.ca/cnf-fce/")!)
                     Link("Open Food Facts", destination: URL(string: "https://world.openfoodfacts.org")!)
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Food data: Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada); Open Food Facts (Open Database License).")
+                    Text("Food data: Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada); Open Food Facts (Open Database License). Nutrition data can be incomplete or wrong, and nothing here is medical advice.")
                 }
             }
             .navigationTitle("Settings")
@@ -114,6 +117,12 @@ struct SettingsView: View {
     }
 }
 
+/// The website made from docs/, which the App Store listing links to as well.
+enum Pages {
+    static let site = URL(string: "https://savastosic3.github.io/offline-calorie-tracker/")!
+    static let privacy = site.appending(path: "privacy"), terms = site.appending(path: "terms"), support = site.appending(path: "support")
+}
+
 /// Everything in the app as one JSON file, which "Load from an export" reads.
 nonisolated struct ExportFile: Transferable {
     let name: String
@@ -138,7 +147,7 @@ struct TargetsView: View {
                     Button("For men") { store.setTargets(Target.men) }
                 }
             } footer: {
-                Text("Sets fibre, vitamins and minerals to the Dietary Reference Intakes for adults of 31 to 50. Needs differ with age, pregnancy and health; a doctor or dietitian can tell you yours.")
+                Text("Sets \(FoodFile.nutrient("fibre").name.lowercased()), vitamins and minerals to the Dietary Reference Intakes for adults of 31 to 50. Needs differ with age, pregnancy and health; a doctor or dietitian can tell you yours. Sources are at the end of this list.")
             }
             ForEach(nutrientGroups, id: \.name) { g in
                 Section {
@@ -159,6 +168,16 @@ struct TargetsView: View {
                     }
             } footer: {
                 Text("Targets start from a 2,000 kcal day, with macros as on food labels. Vitamins and minerals start from the higher of the recommended intakes for women and men.")
+            }
+            Section {
+                Link("Recommended intakes, Health Canada", destination: URL(string: "https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables.html")!)
+                Link("Daily values, Health Canada", destination: URL(string: "https://www.canada.ca/en/health-canada/services/technical-documents-labelling-requirements/table-daily-values/nutrition-labelling.html")!)
+                Link("Daily values, U.S. FDA", destination: URL(string: "https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels")!)
+                Link("Healthy diet, World Health Organization", destination: URL(string: "https://www.who.int/news-room/fact-sheets/detail/healthy-diet")!)
+            } header: {
+                Text("Sources")
+            } footer: {
+                Text("Vitamins, minerals and the women's and men's \(FoodFile.nutrient("fibre").name.lowercased()) targets come from the recommended intakes. Protein and carbs come from the U.S. daily values, trans fat from the World Health Organization's limit, and the rest from Canada's daily values.")
             }
         }
         .navigationTitle("Daily targets")
