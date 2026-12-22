@@ -12,13 +12,15 @@ account, no subscription, no ads and no tracking. It's coming to the App Store, 
 
 <img src="diary.webp" width="220" alt="A day's calories, macros and meals against their targets"> <img src="recipes.webp" width="220" alt="Recipes with calories and protein per serving"> <img src="groceries.webp" width="220" alt="A grocery list added up from recipes"> <img src="trends.webp" width="220" alt="Trends over 30 days">
 
+<img src="widgets.webp" width="220" alt="Home Screen widgets: calories left today, each meal, potassium, and one tap to add dinner"> <img src="widgets-more.webp" width="220" alt="More widgets: this week's calories, search, scan and quick add, and the grocery list"> <img src="lock-screen.webp" width="220" alt="Lock Screen widgets: calories and macros left, scan a barcode, and protein">
+
 ## What it does
 
 - **Logs food fast:** scan a barcode, search, pick a recent food, copy a meal or a day, or quick-add calories.
-- **Reads nutrition labels (from version 1.2):** photograph the label of a product it doesn't know, and check the numbers it fills in.
-- **Widgets (from version 1.2):** calories and macros left today, one-tap logging, your week, any single nutrient, and a grocery list you can tick off,
+- **Reads nutrition labels:** photograph the label of a product it doesn't know, and check the numbers it fills in.
+- **Widgets:** calories and macros left today, one-tap logging, your week, any single nutrient, and a grocery list you can tick off,
   on the Home Screen and Lock Screen.
-- **Follows a weight goal (from version 1.2):** choose to lose, maintain or gain, and your calories and macros adjust as your weight and activity
+- **Follows a weight goal:** choose to lose, maintain or gain, and your calories and macros adjust as your weight and activity
   change.
 - **Works offline:** 5,993 foods from Health Canada's Canadian Nutrient File are built in.
 - **Tracks 27 nutrients:** calories, macros, 7 minerals and 11 vitamins, each with a target you can change.
@@ -44,7 +46,7 @@ charged unless you choose to unlock it.
 
 ### Can it set my calories from a weight goal?
 
-Yes, from version 1.2. Choose to lose, maintain or gain weight and how fast. Forkstead works out your calories, protein, carbs and fat with the
+Yes. Choose to lose, maintain or gain weight and how fast. Forkstead works out your calories, protein, carbs and fat with the
 Mifflin-St Jeor equation. With Apple Health on, they follow your weight and activity. It's an estimate, and when losing it never goes below
 1,200 kcal a day for women or 1,500 for men.
 
@@ -56,11 +58,11 @@ food's data doesn't list a nutrient, Forkstead says "unknown" instead of countin
 ### Where does the food data come from?
 
 The built-in foods come from the Canadian Nutrient File 2026 by Health Canada. Packaged foods come from Open Food Facts, a public
-database. For anything else, type in the nutrition label or, from version 1.2, photograph it.
+database. For anything else, type in the nutrition label or photograph it.
 
 ### Does it use AI to guess calories from photos?
 
-No. Numbers come from food databases, labels and what you enter. From version 1.2 it can read the numbers printed on a nutrition label from a photo,
+No. Numbers come from food databases, labels and what you enter. It can read the numbers printed on a nutrition label from a photo,
 which happens on your iPhone, but it never guesses from a picture of food.
 
 ### Can I export my food diary?
