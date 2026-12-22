@@ -87,7 +87,7 @@ swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift Foo
 | `FoodFile.swift`, `cnf.json` | The built-in food list, made by `scripts/build_cnf.py` |
 | `Files.swift`, `Store.swift` | The files on the phone, exports, and the app's state |
 | `Health.swift` | Reading from and writing to Apple Health |
-| `Unlock.swift` | The free trial and the one-time purchase, in Release builds only |
+| `Unlock.swift`, `Welcome.swift` | The free trial, the one-time purchase and the welcome page, in Release builds only |
 | `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `SettingsView.swift`, `Style.swift` | The screens |
 
 Comments that start with `ponytail:` mark a deliberate shortcut and say when to replace it.
