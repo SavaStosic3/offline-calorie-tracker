@@ -13,6 +13,7 @@ nonisolated struct Glance: Codable, Equatable, Sendable {
     var targets: [String: Target] = [:]
     var days: [String: Eaten] = [:]            // the last 7 days, and days logged ahead; only those with something logged
     var burned: [String: Double] = [:]         // active calories by day, when Apple Health is on
+    var least: Double?                         // the lowest calorie goal a weight goal allows
     var run = 0, runEnd = ""                   // days logged in a row, and the last of them
     var nutrients: [Nutrient] = []
     var groceries: [Item] = []
@@ -27,6 +28,7 @@ nonisolated struct Glance: Codable, Equatable, Sendable {
         self.nutrients = nutrients
         self.highlight = highlight
         self.burned = burned.filter { $0.key >= from }
+        least = data.activePlan?.least
         days = Dictionary(grouping: data.entries.filter { $0.date >= from }, by: \.date).mapValues { es in
             Eaten(amounts: Totals(es).amounts, meals: Dictionary(grouping: es, by: \.meal.rawValue).mapValues { Totals($0).kcal })
         }
@@ -59,9 +61,7 @@ nonisolated struct Glance: Codable, Equatable, Sendable {
 
     /// The day's target. Calories burned raise the calorie goal.
     func target(_ key: String, _ day: String) -> Target? {
-        guard var t = targets[key] else { return nil }
-        if key == "kcal" { t.value += burned[day, default: 0] }
-        return t
+        key == "kcal" ? targets[key]?.raised(by: burned[day, default: 0], least: least) : targets[key]
     }
 
     func progress(_ key: String, _ day: String) -> Double {

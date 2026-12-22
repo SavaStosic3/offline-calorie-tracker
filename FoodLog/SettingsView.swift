@@ -8,7 +8,6 @@ struct SettingsView: View {
     @State private var picking = false
     @State private var loading: LogData?      // read from a file, waiting for a yes
     @State private var notice: String?
-    @AppStorage("healthOn") private var healthOn = false
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("highlight") private var highlight = Highlight.orange
 
@@ -27,9 +26,10 @@ struct SettingsView: View {
                     .sheet(isPresented: $showingUnlock) { UnlockView(unlock: unlock, store: store) }
                 }
                 Section {
+                    PlanLink(store: store)
                     NavigationLink { TargetsView(store: store) } label: {
                         LabeledContent {
-                            Text(store.targets["kcal"]!.label("kcal"))
+                            Text(store.targets["kcal"]!.label("kcal") + (store.addsActive ? " + active" : ""))
                         } label: {
                             Label("Daily targets", systemImage: "target")
                         }
@@ -53,15 +53,9 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    Toggle(isOn: Binding(get: { healthOn }, set: { on in
-                        guard on else { healthOn = false; return }
-                        Task { if await Health.shared.connect() { healthOn = true; store.syncHealth() } }
-                    })) {
-                        Label { Text("Apple Health") } icon: { Image(systemName: "heart.fill").foregroundStyle(.pink) }
-                    }
-                    if let e = Health.shared.error { Text(e).font(.footnote).foregroundStyle(.red) }
+                    HealthToggle(store: store)
                 } footer: {
-                    Text("Writes the calories, macros, vitamins and minerals you log to Health: the last 60 days, then each change as you make it. Reads the active calories you burn, which add to the day's calorie goal, and your weight, for Trends. Turning it off keeps what's already there.")
+                    Text("Saves what you log to Health, and reads your weight and active calories.")
                 }
                 Section {
                     let day = Day.string(.now)
@@ -70,7 +64,7 @@ struct SettingsView: View {
                         Label("Export everything", systemImage: "square.and.arrow.up")
                     }
                     ShareLink(item: CSVFile(name: sheet, entries: store.data.entries, columns: FoodFile.csvColumns), preview: SharePreview(sheet)) {
-                        Label("Export log as a spreadsheet (CSV)", systemImage: "tablecells")
+                        Label("Export log (CSV)", systemImage: "tablecells")
                     }
                     .disabled(store.data.entries.isEmpty)
                     Button { picking = true } label: { Label("Load from an export", systemImage: "square.and.arrow.down") }
@@ -78,15 +72,15 @@ struct SettingsView: View {
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("Everything you log stays on this iPhone, so deleting the app deletes it. Export everything now and then, to Google Drive, iCloud Drive or anywhere else: that file holds your log, recipes, photos, foods, targets and groceries, and can be loaded back here or on a new phone. The spreadsheet has the log only and can't be loaded back.")
+                    Text("Your data stays on this iPhone, and deleting the app deletes it. Export now and then to keep a copy.")
                 }
                 Section {
-                    Text("No account, no ads and no tracking. The internet is used only when you scan a barcode you haven't saved or search Open Food Facts, which sends the barcode, or your words and country, and when you import a recipe, which opens its page.")
-                        .font(.footnote).foregroundStyle(.secondary)
                     Link("Privacy policy", destination: Pages.privacy)
                     Link("Terms of use", destination: Pages.terms)
                 } header: {
                     Text("Privacy")
+                } footer: {
+                    Text("No account, ads or tracking. The app goes online only to look up a barcode, search Open Food Facts or import a recipe.")
                 }
                 Section {
                     LabeledContent("Version", value: Bundle.main.version)
@@ -96,7 +90,7 @@ struct SettingsView: View {
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Food data: Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada); Open Food Facts (Open Database License). Nutrition data can be incomplete or wrong, and nothing here is medical advice.")
+                    Text("Food data: Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada); Open Food Facts (Open Database License). Data can be incomplete or wrong. Not medical advice.")
                 }
             }
             .navigationTitle("Settings")
@@ -130,6 +124,25 @@ struct SettingsView: View {
     }
 }
 
+struct HealthToggle: View {
+    let store: Store
+    @AppStorage("healthOn") private var healthOn = false
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { healthOn }, set: { on in
+            Task {
+                if on { guard await Health.shared.connect() else { return } }
+                healthOn = on
+                if on { store.syncHealth() }
+                await store.updatePlan()
+            }
+        })) {
+            Label { Text("Apple Health") } icon: { Image(systemName: "heart.fill").foregroundStyle(.pink) }
+        }
+        if let e = Health.shared.error { Text(e).font(.footnote).foregroundStyle(.red) }
+    }
+}
+
 /// The website made from docs/, which the App Store listing links to as well.
 enum Pages {
     static let site = URL(string: "https://savastosic3.github.io/offline-calorie-tracker/")!
@@ -154,19 +167,23 @@ struct TargetsView: View {
 
     var body: some View {
         Form {
+            Section { PlanLink(store: store) } footer: { Text("Sets your calories, protein, carbs and fat.") }
             Section {
                 Menu("Use recommended intakes") {
                     Button("For women") { store.setTargets(Target.women) }
                     Button("For men") { store.setTargets(Target.men) }
                 }
             } footer: {
-                Text("Sets \(FoodFile.nutrient("fibre").name.lowercased()), vitamins and minerals to the Dietary Reference Intakes for adults of 31 to 50. Needs differ with age, pregnancy and health; a doctor or dietitian can tell you yours. Sources are at the end of this list.")
+                Text("Sets \(FoodFile.nutrient("fibre").name.lowercased()), vitamins and minerals for adults of 31 to 50. Yours may differ with age, pregnancy or health.")
             }
             ForEach(nutrientGroups, id: \.name) { g in
                 Section {
                     ForEach(g.keys, id: \.self) { key in
                         let n = FoodFile.nutrient(key)
-                        NavigationLink { TargetEditor(store: store, key: key) } label: {
+                        NavigationLink {
+                            if store.data.activePlan != nil && ["kcal", "protein", "carbs", "fat"].contains(key) { PlanView(store: store) }
+                            else { TargetEditor(store: store, key: key) }
+                        } label: {
                             LabeledContent(n.name, value: store.targets[key]!.label(n.unit))
                         }
                     }
@@ -180,7 +197,7 @@ struct TargetsView: View {
                         Button("Reset", role: .destructive) { store.resetTargets() }
                     }
             } footer: {
-                Text("Targets start from a 2,000 kcal day, with macros as on food labels. Vitamins and minerals start from the higher of the recommended intakes for women and men.")
+                Text("The starting values are for a 2,000 kcal day.")
             }
             Section {
                 Link("Recommended intakes, Health Canada", destination: URL(string: "https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables.html")!)
@@ -190,7 +207,7 @@ struct TargetsView: View {
             } header: {
                 Text("Sources")
             } footer: {
-                Text("Vitamins, minerals and the women's and men's \(FoodFile.nutrient("fibre").name.lowercased()) targets come from the recommended intakes. Protein and carbs come from the U.S. daily values, trans fat from the World Health Organization's limit, and the rest from Canada's daily values.")
+                Text("Vitamins, minerals and the women's and men's \(FoodFile.nutrient("fibre").name.lowercased()) targets come from the recommended intakes, protein and carbs from the U.S. daily values, trans fat from the World Health Organization, and the rest from Canada's daily values.")
             }
         }
         .navigationTitle("Daily targets")
@@ -226,7 +243,7 @@ struct TargetEditor: View {
                     Text(n.unit).foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("A goal is met within 10% either way. At least is met at or above the amount, at most at or below it.")
+                Text("A goal is met within 10% either way.")
             }
         }
         .navigationTitle(n.name)

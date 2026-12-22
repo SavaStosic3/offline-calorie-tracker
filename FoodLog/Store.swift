@@ -14,6 +14,9 @@ final class Store {
 
     var recipes: [String: Recipe] { data.recipes }
     var targets: [String: Target] { Target.defaults.merging(data.targets) { $1 } }
+    /// Active calories by day, which raise the calorie goal. A weight goal that goes by your own words for how active you are has them in already.
+    var burned: [String: Double] { addsActive ? Health.shared.burned : [:] }
+    var addsActive: Bool { Health.isOn && (data.activePlan == nil || data.activePlan?.active != nil) }
     var groceries: Groceries { data.groceries }
     var dayEntries: [Entry] { data.entries.filter { $0.date == day } }
     /// The last 60 days: recent and frequent foods, last amounts, Apple Health.
@@ -67,7 +70,7 @@ final class Store {
             }
         }
         // Health answers a moment after the app opens; until then the last number stands.
-        let burned = Health.isOn ? (saved?.burned ?? [:]).merging(Health.shared.burned) { $1 } : [:]
+        let burned = addsActive ? (saved?.burned ?? [:]).merging(Health.shared.burned) { $1 } : [:]
         let glance = Glance(data, targets: targets, burned: burned,
                             nutrients: Nutrients.all.map { let n = FoodFile.nutrient($0); return .init(key: $0, name: n.name, unit: n.unit) },
                             highlight: UserDefaults.standard.string(forKey: "highlight") ?? "", today: Day.string(.now))
@@ -84,10 +87,12 @@ final class Store {
         let ids = Set(export.entries.map(\.id))
         let old = data.entries.filter { ids.contains($0.id) }.map(Files.month)   // an entry whose day differs leaves this month
         data.merge(export)
+        applyPlan()
         write(data.foods, "foods")
         write(data.recipes, "recipes")
         write(data.targets, "targets")
         write(data.groceries, "groceries")
+        if let p = data.plan { write(p, "plan") }
         writeLog(Set(export.entries.map(Files.month)).union(old))
         syncHealth()
         return error == nil
@@ -214,7 +219,43 @@ final class Store {
 
     func resetTargets() {
         data.targets = [:]
+        applyPlan()
         write(data.targets, "targets")
+    }
+
+    /// The day's target: calories burned raise the calorie goal.
+    func target(_ key: String, on day: String) -> Target {
+        let t = targets[key]!
+        return key == "kcal" ? t.raised(by: burned[day] ?? 0, least: data.activePlan?.least) : t
+    }
+
+    // MARK: Weight goal
+
+    func save(_ p: Plan) {
+        data.plan = p
+        write(p, "plan")
+        applyPlan()
+        write(data.targets, "targets")
+    }
+
+    /// Takes in the last weigh-in and how active you've been from Apple Health, then sets the targets that follow.
+    func updatePlan() async {
+        guard data.activePlan != nil else { return }
+        let body = await Health.shared.body()
+        guard var p = data.activePlan else { return }       // it may have changed in the meantime
+        if let body {
+            if let w = body.weight { p.weigh(w.kg, at: w.at) }
+            p.active = body.active
+        } else if !Health.isOn {
+            p.active = nil
+        }
+        if p != data.plan || p.targets(Self.year)?.contains(where: { data.targets[$0] != $1 }) == true { save(p) }
+    }
+
+    static var year: Int { Day.calendar.component(.year, from: .now) }
+
+    private func applyPlan() {
+        if let ts = data.activePlan?.targets(Self.year) { data.targets.merge(ts) { $1 } }
     }
 
     // MARK: Groceries

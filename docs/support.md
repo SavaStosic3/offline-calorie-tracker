@@ -12,6 +12,10 @@ Issues are public, so please leave out anything personal. For a security problem
 
 **How do I set my calorie goal?** Settings → Daily targets → Calories. Every other nutrient has its own target there too.
 
+**Can the app work out my calories (version 1.2)?** Yes, in Settings → Weight goal. Choose to lose, maintain or gain, and fill in the rest. With
+Apple Health on, your calories and macros follow each new weight and your activity over the last two weeks. Without it, update your weight there
+yourself.
+
 **How does the free trial work?** Everything is open for 7 days. Then one payment unlocks the app for life. There's no subscription,
 and you're never charged automatically.
 
@@ -35,7 +39,8 @@ widget, touch and hold it to choose the nutrient. Widgets update each time you l
 
 **A recipe link doesn't import.** Some sites don't let apps read their pages. Copy the ingredient list and paste that instead.
 
-**Apple Health isn't filling in.** In the Health app, tap your picture, then Apps → Forkstead, and turn on what you want to share.
+**Apple Health isn't filling in, or my weight doesn't show.** In the Health app, tap your picture, then Apps → Forkstead, and turn on what you want to
+share.
 
 **How do I move to a new iPhone?** An iPhone backup brings everything along. Or use Settings → Export everything on the old phone,
 then Load from an export on the new one.

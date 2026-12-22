@@ -389,17 +389,39 @@ nonisolated struct SearchItem: Hashable, Sendable {
     var name: String
     var brand: String?
     var own: Bool                      // scanned or entered by you, rather than from the nutrient file
-    var key: String
+    var simple: Int?                   // an everyday food's place among the simple names
+    var title: String, key: String     // the name, and with it everything else to match
+    var first: String, head: String    // the name's first word, and its last before a comma: what the food is ("Chicken [breast], raw")
 
-    init(ref: String, name: String, brand: String?, own: Bool) {
-        self.ref = ref; self.name = name; self.brand = brand; self.own = own
-        key = fold(name + " " + (brand ?? ""))
+    init(ref: String, name: String, brand: String?, own: Bool, also: String = "", simple: Int? = nil) {
+        self.ref = ref; self.name = name; self.brand = brand; self.own = own; self.simple = simple
+        func text(_ s: String) -> String { fold(s) + " " + searchWords(fold(s)).joined(separator: " ") }
+        title = text(name)
+        key = title + " " + text([brand ?? "", also].joined(separator: " "))
+        let words = searchWords(String(fold(name).prefix { $0 != "," && $0 != "(" }))
+        first = words.first ?? ""; head = words.last ?? ""
     }
 }
 
 nonisolated func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
 
-/// Every word must appear. Your own foods first, then names whose first word is the first word asked, then shorter names.
+/// A folded word without its plural: "berries" is "berry", "tomatoes" "tomato", "eggs" "egg".
+nonisolated func singular(_ w: String) -> String {
+    if let other = irregular[w] { return other }
+    if w.count > 4 && w.hasSuffix("ies") { return w.dropLast(3) + "y" }
+    if w.hasSuffix("oes") { return String(w.dropLast(2)) }
+    return w.count > 3 && w.hasSuffix("s") && !w.hasSuffix("ss") ? String(w.dropLast()) : w
+}
+
+nonisolated private let irregular = ["leaves": "leaf", "loaves": "loaf", "halves": "half", "chilies": "chili", "chillies": "chili",
+                                     "chilli": "chili", "chile": "chili", "chiles": "chili"]
+
+nonisolated private func searchWords(_ folded: String) -> [String] {
+    folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { singular(String($0)) }
+}
+
+/// Every word must appear. Your own foods and everyday ones come before the rest of the nutrient file. Among each, names with
+/// every word first, then foods that are what was asked ("White rice" for "rice", not "Rice cakes").
 nonisolated func search(_ query: String, in items: [SearchItem], limit: Int = 60) -> [SearchItem] {
     let found = match(query, in: items, limit: limit)
     guard found.isEmpty else { return found }
@@ -409,16 +431,15 @@ nonisolated func search(_ query: String, in items: [SearchItem], limit: Int = 60
 
 /// What Americans type and the Canadian Nutrient File's words for it, tried when nothing matches as typed.
 nonisolated private let americanWords = ["bell pepper": "pepper sweet", "heavy cream": "cream whipping", "fiber": "fibre",
-                                         "flavor": "flavour", "american cheese": "cheese processed", "jello": "gelatin dessert"]
+                                         "flavor": "flavour", "american cheese": "cheese processed"]
 
 nonisolated private func match(_ query: String, in items: [SearchItem], limit: Int) -> [SearchItem] {
-    // ponytail: plural "s" dropped from words over 3 letters ("eggs" finds "Egg"); real stemming if that falls short.
-    let words = fold(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-        .map { $0.count > 3 && $0.hasSuffix("s") ? String($0.dropLast()) : String($0) }
+    let words = searchWords(fold(query))
     guard let first = words.first else { return [] }
-    func score(_ i: SearchItem) -> (Int, Int, Int) {
-        let firstWord = i.key.prefix { $0.isLetter || $0.isNumber }
-        return (i.own ? 0 : 1, firstWord == first || firstWord == first + "s" ? 0 : i.key.hasPrefix(first) ? 1 : 2, i.name.count)
+    func score(_ i: SearchItem) -> (Int, Int, Int, Int, Int) {
+        let starts = i.first == first
+        let kind = words.contains(i.head) ? (starts ? 0 : 1) : starts ? 2 : i.key.hasPrefix(first) ? 3 : 4
+        return (i.own || i.simple != nil ? 0 : 1, words.allSatisfy(i.title.contains) ? 0 : 1, kind, i.own ? 0 : 1, i.simple ?? i.name.count)
     }
     return items.filter { i in words.allSatisfy { i.key.contains($0) } }
         .map { (score($0), $0) }.sorted { $0.0 < $1.0 }   // scored once each, not on every comparison
@@ -471,6 +492,9 @@ nonisolated struct Target: Codable, Hashable, Sendable {
         }
     }
 
+    /// A day's calorie goal: the active calories burned that day raise it, and it's never under `least`.
+    func raised(by burned: Double, least: Double?) -> Target { Target(kind: kind, value: Swift.max(least ?? 0, value + burned)) }
+
     func short(_ unit: String) -> String {
         switch kind {
         case .goal: format(value, unit)
@@ -509,26 +533,14 @@ nonisolated struct Totals: Sendable {
     /// The sum of what the foods list. A food that doesn't list a nutrient adds nothing to it;
     /// a nutrient no food lists is missing (unknown), not 0.
     var amounts: [String: Double] = [:]
-    /// The share of the calories that come from foods listing each nutrient, 0 to 1. Empty when there are no calories.
-    var known: [String: Double] = [:]
     var kcal: Double
 
     init(_ entries: [some Portion]) {
         kcal = entries.reduce(0) { $0 + ($1.amount("kcal") ?? 0) }
         for key in Nutrients.all {
-            var sum = 0.0, cal = 0.0, listed = false
-            for e in entries {
-                guard let v = e.amount(key) else { continue }
-                sum += v; cal += e.amount("kcal") ?? 0; listed = true
-            }
-            if listed { amounts[key] = sum }
-            if kcal > 0 { known[key] = cal / kcal }
+            let listed = entries.compactMap { $0.amount(key) }
+            if !listed.isEmpty { amounts[key] = listed.reduce(0, +) }
         }
-    }
-
-    /// How complete the vitamin and mineral data is: the average of their `known`. nil with no calories.
-    var microsKnown: Double? {
-        kcal > 0 ? Nutrients.micros.reduce(0) { $0 + (known[$1] ?? 0) } / Double(Nutrients.micros.count) : nil
     }
 }
 
@@ -538,7 +550,7 @@ nonisolated struct Totals: Sendable {
 nonisolated struct Summary: Sendable {
     let days: [String]                 // every day in the range, oldest first
     let totals: [String: Totals]       // by day, logged days only
-    let all: Totals                    // the whole range: its `known` is how complete the range's data is
+    let all: Totals                    // the whole range
     let entries: [Entry]
 
     init(_ entries: [Entry], from: String, to: String, _ cal: Calendar = Day.calendar) {
@@ -556,15 +568,14 @@ nonisolated struct Summary: Sendable {
         return v.isEmpty ? nil : v.reduce(0, +) / Double(v.count)
     }
 
-    /// Each logged day's amount minus `target` (plus that day's `extra`, such as calories burned), added up:
-    /// above 0 is how far over it the range went in all.
-    func balance(_ key: String, _ target: Double, plus extra: [String: Double] = [:]) -> Double {
-        totals.compactMap { day, t in t.amounts[key].map { $0 - target - extra[day, default: 0] } }.reduce(0, +)
+    /// Each logged day's amount minus that day's target, added up: above 0 is how far over the range went in all.
+    func balance(_ key: String, _ target: (String) -> Target) -> Double {
+        totals.compactMap { day, t in t.amounts[key].map { $0 - target(day).value } }.reduce(0, +)
     }
 
-    /// How many logged days landed under, on and over a target.
-    func count(_ key: String, _ t: Target) -> [Target.Status: Int] {
-        totals.values.compactMap { $0.amounts[key].map(t.status) }.reduce(into: [:]) { $0[$1, default: 0] += 1 }
+    /// How many logged days landed under, on and over that day's target.
+    func count(_ key: String, _ target: (String) -> Target) -> [Target.Status: Int] {
+        totals.compactMap { day, t in t.amounts[key].map { target(day).status($0) } }.reduce(into: [:]) { $0[$1, default: 0] += 1 }
     }
 
     /// The foods that supplied most of a nutrient over the range, largest first.
@@ -599,7 +610,14 @@ nonisolated func csv(_ entries: [Entry], columns: [String] = Nutrients.all) -> S
 nonisolated struct RecipeText: Hashable, Sendable {
     var name = ""
     var servings: Double?
+    var kcal: Double?                  // per serving, as the site gives it
     var lines: [String] = []
+
+    /// Servings when the page says only "1 loaf" or nothing: as many as make the site's own calories each. Else 4.
+    func servings(total: Double) -> Double {
+        if servings ?? 1 <= 1, let kcal, kcal > 0, total > 0 { return max(1, (total / kcal).rounded()) }
+        return servings ?? 4
+    }
 }
 
 /// One ingredient line taken apart: "1 cup (120 g) flour, sifted" is 120 g of "flour".
@@ -620,9 +638,22 @@ nonisolated enum RecipeImport {
             let json = chunk[chunk.index(after: open)..<close.lowerBound].components(separatedBy: .controlCharacters).joined(separator: " ")
             guard let v = try? JSONSerialization.jsonObject(with: Data(json.utf8)), let r = recipe(in: v) else { continue }
             let lines = ((r["recipeIngredient"] ?? r["ingredients"]) as? [Any] ?? []).compactMap { ($0 as? String).map(clean) }
-            return RecipeText(name: clean(r["name"] as? String ?? ""), servings: servings(r["recipeYield"]), lines: lines.filter { !$0.isEmpty })
+            let kcal = ((r["nutrition"] as? [String: Any])?["calories"]).flatMap { v in
+                (v as? Double) ?? (v as? String).flatMap { $0.firstMatch(of: #/\d+(\.\d+)?/#) }.flatMap { Double($0.0) }
+            }
+            return RecipeText(name: clean(r["name"] as? String ?? ""), servings: servings(r["recipeYield"]), kcal: kcal, lines: lines.filter { !$0.isEmpty })
         }
-        return nil
+        // Else the marks some blogs put on the text itself (WordPress's own recipe block does).
+        func marked(_ property: String) -> [String] {
+            html.components(separatedBy: "itemprop=\"\(property)\"").dropFirst().compactMap { chunk in
+                guard let open = chunk.firstIndex(of: ">") else { return nil }
+                let rest = chunk[chunk.index(after: open)...]
+                let end = ["</li>", "</h", "</div>", "</p>", "</td>"].compactMap { rest.range(of: $0)?.lowerBound }.min()
+                return end.map { clean(String(rest[..<$0])) }.flatMap { $0.isEmpty ? nil : $0 }
+            }
+        }
+        let lines = marked("recipeIngredient")
+        return lines.isEmpty ? nil : RecipeText(name: marked("name").first ?? "", servings: servings(marked("recipeYield").first), lines: lines)
     }
 
     /// The link in what was pasted, on its own or shared with a title ("Best chili https://…"), always as https:
@@ -647,63 +678,117 @@ nonisolated enum RecipeImport {
         var s = text
         for (f, v) in fractions { s = s.replacingOccurrences(of: f, with: " " + v) }
         s = fold(s).replacingOccurrences(of: "⁄", with: "/")
+            .replacingOccurrences(of: #"(\d)\s*[x×]\s*(?=\d)"#, with: "$1 ", options: .regularExpression)            // 2 x 400g tins
+            .replacingOccurrences(of: #"(?<=[a-z.])\s*/\s*(?=\d)"#, with: " / ", options: .regularExpression)       // 350g/12oz
+        // "Juice of 1/2 a lemon": the fruit's juice, by the volume one gives.
+        if let m = s.firstMatch(of: #/^\s*(?:the\s+|finely\s+grated\s+)?(juice|zest)(?:\s+and\s+(?:juice|zest))?\s+(?:of|from)\s+(.*)$/#) {
+            let fruit = line(String(m.2)), kind = String(m.1)
+            if let f = citrus.first(where: { words(fruit.name).contains($0.key) }) {
+                return IngredientLine(text: text, ml: (fruit.qty ?? 1) * (kind == "juice" ? f.value.juice : f.value.zest), name: "\(f.key) \(kind)")
+            }
+        }
         // Notes in parentheses come out, but an amount in one is kept: "1 can (398 ml)", "1 cup (120 g)".
-        var notes: [String] = []
+        var notes: [(text: String, each: Bool)] = []
         while let o = s.firstIndex(of: "("), let c = s[o...].firstIndex(of: ")") {
-            notes.append(String(s[s.index(after: o)..<c]))
+            // Of each one in "2 (6-ounce) fillets" and "2 fillets (6 ounces each)", of all in "3 carrots (200 g)" and "28 (42 g) cashews".
+            let note = String(s[s.index(after: o)..<c]), before = s[..<o].trimmingCharacters(in: .whitespaces)
+            notes.append((note, note.contains("each") || !before.contains(where: \.isLetter) && (Double(before) ?? 1) <= 12))
             s.removeSubrange(o...c)
         }
         let t = tokens(s)
         var i = 0, qty: Double?, grams: Double?, ml: Double?
-        if i < t.count, let n = number(t[i]) {
-            qty = n; i += 1
-            if i < t.count, t[i].contains("/"), let f = number(t[i]) { qty = n + f; i += 1 }   // 1 1/2
-        } else if i < t.count, t[i] == "a" || t[i] == "an" {
-            qty = 1; i += 1
+        func numberHere() -> Double? {
+            guard i < t.count, var n = number(t[i]) else { return nil }
+            i += 1
+            if i < t.count, t[i].contains("/"), let f = number(t[i]) { n += f; i += 1 }   // 1 1/2
+            return n
         }
-        if i < t.count, ["heaped", "heaping", "level", "scant", "generous", "rounded"].contains(t[i]) { i += 1 }
-        if i < t.count, let u = unit(t[i]) {
+        func skip(_ words: Set<String>) { while i < t.count, words.contains(t[i]) { i += 1 } }
+        skip(["about", "approximately", "approx", "approx."])
+        if let n = numberHere() {
+            qty = n
+        } else if i < t.count, let n = ["a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "half": 0.5][t[i]] {
+            qty = n; i += 1
+        }
+        skip(["a", "an", "heaped", "heaping", "level", "scant", "generous", "rounded"])
+        // A size after the count: "2 15-ounce cans". Then other units for the same amount: "1 lb / 450 g".
+        if i + 1 < t.count, let n = number(t[i]), let u = unit(t[i + 1]) {
+            switch u { case .g(let f): grams = (qty ?? 1) * n * f; case .ml(let f): ml = (qty ?? 1) * n * f }
+            i += 2
+        } else if i < t.count, let u = unit(t[i]) {
             switch u { case .g(let f): grams = (qty ?? 1) * f; case .ml(let f): ml = (qty ?? 1) * f }
             i += 1
         }
-        switch notes.lazy.compactMap(amount).first {
-        case .g(let g)?: grams = g * (grams == nil && ml == nil ? qty ?? 1 : 1); ml = nil   // a weight beats a cup
-        case .ml(let v)? where grams == nil && ml == nil: ml = v * (qty ?? 1)
+        while grams != nil || ml != nil, i + 1 < t.count, t[i] == "/", number(t[i + 1]) != nil {
+            i += 1
+            let n = numberHere() ?? 0
+            skip(["fl", "fluid"])
+            guard i < t.count, let u = unit(t[i]) else { break }
+            if case .g(let f) = u, grams == nil { grams = n * f; ml = nil }
+            i += 1
+        }
+        let contained = t[i...].contains { packs.contains(singular($0)) }
+        switch notes.lazy.compactMap({ n in amount(n.text).map { ($0, n.each || contained) } }).first {
+        case (.g(let g), let each)?: grams = g * (grams == nil && ml == nil && each ? qty ?? 1 : 1); ml = nil   // a weight beats a cup
+        case (.ml(let v), let each)? where grams == nil && ml == nil: ml = v * (each ? qty ?? 1 : 1)
         default: break
         }
         var name = t[i...].joined(separator: " ")
         if name.hasPrefix("of ") { name.removeFirst(3) }
-        for end in [";", " for ", " to taste", " to serve"] { if let r = name.range(of: end) { name = String(name[..<r.lowerBound]) } }
+        for end in [";", " for ", " to taste", " to serve", " to garnish", " cut in", " torn in", " with ", " from ", " such as ", " preferably "] {
+            if let r = name.range(of: end) { name = String(name[..<r.lowerBound]) }
+        }
         // What follows a comma is a note ("flour, sifted"), unless only descriptions came before it ("boneless, skinless thighs").
         let pieces = name.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         name = pieces.first { words($0).contains { !stop.contains($0) } } ?? pieces.first ?? ""
         return IngredientLine(text: text, qty: qty, grams: grams, ml: ml, name: name)
     }
 
+    /// The tablespoons of juice and zest one fruit gives, in ml.
+    private static let citrus: [String: (juice: Double, zest: Double)] = ["lemon": (45, 15), "lime": (30, 10), "orange": (80, 30)]
+    /// What comes with its size in a note: "2 cans black beans (15 ounces)" is 15 ounces each.
+    private static let packs: Set<String> = ["can", "tin", "jar", "package", "packet", "bag", "box", "container", "carton", "bottle", "block", "tub"]
+
     /// The nutrient-file food for an ingredient name, as "cnf:<code>". Common ingredients come from `aliases`;
     /// anything else is the top search result for its words.
     // ponytail: the search fallback is a guess, which is why each imported line is shown for checking.
     static func match(_ name: String, in items: [SearchItem]) -> String? {
+        guard let ref = best(name, in: items) else { return nil }
+        // "2 cups cooked quinoa": the same food's cooked entry, where it has one.
+        guard words(name).contains("cooked"), let raw = items.first(where: { $0.ref == ref })?.name,
+              let end = [", raw", ", dry"].first(where: raw.hasSuffix) else { return ref }
+        return items.first { $0.name == raw.dropLast(end.count) + ", cooked" }?.ref ?? ref
+    }
+
+    private static func best(_ name: String, in items: [SearchItem]) -> String? {
         // "Tamari or soy sauce": the first choice a common ingredient fits, else a search on each in turn.
         // Words the nutrient file never uses (brands like "Mutti") are left out.
-        let choices = name.components(separatedBy: " or ").map { n in
+        let parts = name.components(separatedBy: " or "), last = words(parts.last!).last { !stop.contains($0) }
+        let choices = parts.map { n in
             let all = words(n), named = all.filter { !stop.contains($0) }
             return (all: all, named: named.count, core: named.filter { w in aliasVocab.contains(w) || items.contains { $0.key.contains(w) } })
-        }.filter { !$0.core.isEmpty }
+        }
+        // Only words that describe, but together an ingredient: "4 cloves".
+        for c in choices where c.named == 0 { if let a = aliasWords.first(where: { $0.words == Set(c.all) }) { return "cnf:\(a.id)" } }
         // An alias fits when it has every word that matters and no word the line lacks: "unsalted butter" fits
         // "2 tbsp unsalted butter, softened", "butter" fits it too, and the longer one wins. Neither fits "peanut butter".
-        for c in choices {
-            let (allSet, coreSet) = (Set(c.all), Set(c.core))
-            if let best = aliasWords.filter({ coreSet.isSubset(of: $0.words) && $0.words.isSubset(of: allSet) })
-                .max(by: { ($0.words.count, -$0.id) < ($1.words.count, -$1.id) }) { return "cnf:\(best.id)" }
+        // In "red wine or balsamic vinegar" the first choice is red wine vinegar.
+        for c in choices where !c.core.isEmpty {
+            for shared in [last.map { [$0] } ?? [], []] {
+                let (allSet, coreSet) = (Set(c.all + shared), Set(c.core + shared))
+                if let best = aliasWords.filter({ coreSet.isSubset(of: $0.words) && $0.words.isSubset(of: allSet) })
+                    .max(by: { ($0.words.count, -$0.id) < ($1.words.count, -$1.id) }) { return "cnf:\(best.id)" }
+            }
         }
         // A search drops leading words one at a time, but never down to one word of several:
-        // "sauce" alone, from "tzatziki sauce", finds something unrelated.
-        for c in choices {
+        // "sauce" alone, from "tzatziki sauce", finds something unrelated. Recipes start from raw or dry food unless they say cooked.
+        for c in choices where !c.core.isEmpty {
             let fewest = c.named == 1 ? 1 : 2
             guard c.core.count >= fewest else { continue }
             for q in [c.all] + (fewest...c.core.count).reversed().map({ Array(c.core.suffix($0)) }) {
-                if let hit = search(q.joined(separator: " "), in: items, limit: 1).first { return hit.ref }
+                guard let hit = search(q.joined(separator: " "), in: items, limit: 1).first else { continue }
+                let base = hit.name.hasSuffix(", cooked") && !c.all.contains("cooked") ? hit.name.dropLast(6) : nil
+                return (base.flatMap { b in items.first { $0.name == b + "raw" || $0.name == b + "dry" } } ?? hit).ref
             }
         }
         return nil
@@ -721,13 +806,17 @@ nonisolated enum RecipeImport {
                 return (m.grams / p.n, Array(p.words.dropFirst()))
             }.max { score($0.extra) < score($1.extra) }
             func score(_ extra: [String]) -> (Int, Int) { (extra.filter(lw.contains).count, -extra.count) }
-            return per.map { (r1(ml * $0.g), "g", 1) }
+            let density = per?.g ?? ((food.per100["fat"] ?? 0) > 90 ? 0.92 : nil)   // a fat with no volume measure, as ghee
+            return density.map { (r1(ml * $0), "g", 1) }
         }
         guard let n = l.qty else { return nil }
         // A count: the food's "1 clove", "1 large egg" or "1 medium". Words the food's own name has don't count,
         // so "1 cherry tomato" doesn't fit "4 tomatoes". Size words are fine extras; a measure with another word
         // ("1 leaf") needs the line to say it, and a line that says "can" or "sprig" needs a measure that does.
-        let own = Set(words(food.name)), line = Set(lw).subtracting(own), needs = line.intersection(containers)
+        // What it's cut into doesn't count either: "1 bulb of fennel, cut into wedges".
+        var said = fold(l.text).replacingOccurrences(of: #"\([^)]*\)?"#, with: "", options: .regularExpression)
+        for end in [",", " cut "] { if let r = said.range(of: end) { said = String(said[..<r.lowerBound]) } }
+        let own = Set(words(food.name)), line = Set(words(said)).subtracting(own), needs = line.intersection(containers)
         // Only measures of one ("1/2 fillet" of salmon is half a side of the fish, not half a portion).
         let best = food.measures.compactMap { m -> (m: Measure, score: (Int, Int, Int, Int))? in
             guard let p = parts(m), p.n == 1, let w = p.words.first, !["ml", "g", "l"].contains(w), !p.words.contains("serving") else { return nil }
@@ -736,8 +825,19 @@ nonisolated enum RecipeImport {
             guard needs.isSubset(of: mw), matched > 0 || odd == 0 else { return nil }
             return (m, (-odd, matched, mw.contains("medium") ? 1 : 0, -extra.count))
         }.max { $0.score < $1.score }
-        return best.map { (n, $0.m.name, $0.m.grams) }
+        if let best { return (n, best.m.name, best.m.grams) }
+        // Pieces the nutrient file has no measure for.
+        return pieces.first { $0.of.isSubset(of: lw) }.map { (r1(n * $0.grams), "g", 1) }
     }
+
+    /// Typical weights, in grams, of one of what recipes count, most specific first.
+    private static let pieces: [(of: Set<String>, grams: Double)] = [
+        (["bay", "leaf"], 0.2), (["cinnamon"], 2.5), (["ginger", "inch"], 7), (["ginger"], 15), (["cardamom"], 0.2), (["lasagna"], 20),
+        (["head", "garlic"], 24), (["bunch", "parsley"], 55), (["bunch", "cilantro"], 45), (["bunch", "coriander"], 45), (["bunch", "basil"], 45),
+        (["bunch", "kale"], 200), (["bunch", "spinach"], 280), (["bunch", "scallion"], 90), (["bunch", "green", "onion"], 90),
+        (["sprig"], 1), (["basil"], 0.5), (["mint"], 0.5), (["head", "broccoli"], 350), (["head", "cauliflower"], 575), (["head", "lettuce"], 500),
+        (["heart", "romaine"], 170), (["fillet", "salmon"], 170), (["clove"], 0.1), (["anchovy"], 4), (["bun"], 44), (["cube", "paneer"], 10),
+    ]
 
     // MARK: Pieces
 
@@ -749,12 +849,7 @@ nonisolated enum RecipeImport {
 
     /// Words for matching: folded, letters only, plurals made singular.
     static func words(_ s: String) -> [String] {
-        fold(s).split(whereSeparator: { !$0.isLetter }).map { w in
-            let w = String(w)
-            if w.count > 4 && w.hasSuffix("ies") { return w.dropLast(3) + "y" }
-            if w.hasSuffix("oes") { return String(w.dropLast(2)) }
-            return w.count > 3 && w.hasSuffix("s") && !w.hasSuffix("ss") ? String(w.dropLast()) : w
-        }
+        fold(s).split(whereSeparator: { !$0.isLetter }).map { singular(String($0)) }
     }
 
     private enum Unit { case g(Double), ml(Double) }
@@ -780,14 +875,19 @@ nonisolated enum RecipeImport {
         return nil
     }
 
-    /// The first amount in a note: "398 ml" or "about 2 cups".
+    /// The amount in a note: "398 ml", "about 2 cups", or the metric one of "1 1/2 sticks; 169 g".
     private static func amount(_ note: String) -> Unit? {
         let t = tokens(note)
+        var first: Unit?
         for j in t.indices.dropLast() {
-            guard let n = number(t[j]), let u = unit(t[j + 1]) else { continue }
-            switch u { case .g(let f): return .g(n * f); case .ml(let f): return .ml(n * f) }
+            guard var n = number(t[j]), let u = unit(t[j + 1]) else { continue }
+            if j > 0, t[j].contains("/"), let whole = Double(t[j - 1]) { n += whole }
+            let metric = ["g", "gram", "kg", "ml"].contains(singular(t[j + 1].trimmingCharacters(in: .punctuationCharacters)))
+            let found: Unit = switch u { case .g(let f): .g(n * f); case .ml(let f): .ml(n * f) }
+            if metric { return found }
+            first = first ?? found
         }
-        return nil
+        return first
     }
 
     /// Splits on spaces, after "2-3" becomes "2" and "500g" or "14-ounce" become two tokens.
@@ -824,11 +924,15 @@ nonisolated enum RecipeImport {
         return (v as? [Any])?.lazy.compactMap(recipe).first
     }
 
-    /// "4", 4, "4 servings", "Serves 4-6" or ["4", "4 servings"]: the first number.
+    /// "4", 4, "4 servings", "Serves 4-6" or ["4", "4 servings"]: the first number. "2 dozen" is 24; "500 ml" doesn't say.
     private static func servings(_ v: Any?) -> Double? {
         switch v {
         case let n as Double: return n > 0 ? n : nil
-        case let s as String: return s.split(whereSeparator: { !$0.isNumber }).first.flatMap { Double($0) }.flatMap { $0 > 0 ? $0 : nil }
+        case let s as String:
+            let t = tokens(fold(s))
+            guard let i = t.firstIndex(where: { number($0) != nil }), let n = number(t[i]), n > 0 else { return nil }
+            let next = i + 1 < t.count ? t[i + 1] : ""
+            return next.hasPrefix("dozen") ? n * 12 : unit(next) == nil ? n : nil
         case let a as [Any]: return a.lazy.compactMap(servings).first
         default: return nil
         }
@@ -869,7 +973,13 @@ nonisolated enum RecipeImport {
         "dash", "to", "taste", "for", "serving", "garnish", "beaten", "whisked", "sifted", "drained", "rinsed", "halved",
         "quartered", "cubed", "mashed", "juiced", "zested", "cooked", "frozen", "thawed", "dried", "dry", "slice", "strip",
         "fillet", "block", "floret", "wedge", "ring", "cube", "plain", "boiled", "store", "bought", "homemade", "prepared",
-        "elbow", "long", "short", "grain", "sharp", "mild", "old", "aged", "heaped", "heaping", "level", "serve", "tin"]
+        "elbow", "long", "short", "grain", "sharp", "mild", "old", "aged", "heaped", "heaping", "level", "serve", "tin",
+        "in", "whole", "leaf", "bulb", "chunk", "free", "range", "fine", "flaky", "torn", "blend", "half", "removed", "size", "sized", "bite",
+        "good", "quality", "favorite", "favourite", "very", "well", "toasted", "deveined", "pounded", "pitted", "squeezed", "deseeded", "stemmed",
+        "smashed", "scrubbed", "strained", "crumbled", "shelled", "pressed", "washed", "soaked", "separated", "slit", "split", "slivered",
+        "cracked", "flaked", "tightly", "loosely", "additional", "needed", "desired", "such", "each", "with",
+        "steamed", "pod", "style", "japanese",
+        "hot", "boiling", "lukewarm", "refrigerated", "firm"]
 
     /// Common recipe ingredients and the nutrient-file food each one means.
     static let aliases: [String: Int] = [
@@ -916,13 +1026,64 @@ nonisolated enum RecipeImport {
         "ground turkey": 815, "ground pork": 6121, "bacon": 1936, "italian sausage": 1152, "salmon": 3182,
         "salmon fillet": 3182, "shrimp": 3211, "tofu": 3418, "firm tofu": 3418, "rice": 4471, "white rice": 4471,
         "long grain white rice": 4471, "brown rice": 4496, "cooked rice": 4523, "quinoa": 4495, "pasta": 4515,
-        "spaghetti": 4515, "penne": 4515, "macaroni": 4515, "egg noodle": 4512, "black bean": 3254, "kidney bean": 7081,
-        "chickpea": 7060, "garbanzo bean": 7060, "lentil": 3392, "walnut": 2590, "pecan": 2582, "almond": 2534,
-        "sesame seed": 2521,
+        "spaghetti": 4515, "penne": 4515, "macaroni": 4515, "egg noodle": 4512, "black bean": 3254, "kidney bean": 7085,
+        "chickpea": 7061, "garbanzo bean": 7061, "lentil": 3392, "walnut": 2590, "pecan": 2582, "almond": 2534,
+        "sesame seed": 2611,
         // British names, and more
         "chilli powder": 177, "hot chilli powder": 177, "hot chili powder": 177, "minced beef": 2690, "lean minced beef": 2683,
         "soured cream": 152, "can tomato": 2462, "tin tomato": 2462, "long grain rice": 4471, "beef stock cube": 968,
         "beef bouillon cube": 968, "bouillon cube": 968, "chicken stock cube": 973, "chicken bouillon cube": 973,
+        "bicarbonate of soda": 4005, "self raising flour": 4444, "self rising flour": 4444, "double cream": 138, "single cream": 136,
+        "caster": 4318, "coconut sugar": 4317, "table salt": 214, "salt and black pepper": 214, "molasses": 4299, "treacle": 4299, "golden syrup": 4330,
+        "egg yolk": 127, "egg white": 126, "ghee": 7829, "bittersweet chocolate": 6671, "dark chocolate": 6672, "semisweet chocolate": 4148,
+        "milk chocolate": 4186, "white chocolate": 4155, "unsweetened chocolate": 4147, "chocolate": 4148, "chocolate chunk": 4148,
+        "dark chocolate chip": 4148, "vanilla bean paste": 216, "bread flour": 4445,
+        "ground cumin": 182, "cumin powder": 182, "coriander powder": 181, "ground coriander": 181, "turmeric": 211, "turmeric powder": 211,
+        "ginger powder": 189, "cardamom": 174, "green cardamom": 174, "cardamom powder": 174, "clove": 179, "whole clove": 179, "ground clove": 179,
+        "cinnamon stick": 178, "curry powder": 183, "garam masala": 183, "kasuri methi": 187, "kasoori methi": 187, "fenugreek leaf": 187,
+        "chili powder blend": 177, "red chili powder": 199, "kashmiri chili powder": 196, "italian seasoning": 195, "mixed herb": 195, "italian herb": 195,
+        "white pepper": 200, "peppercorn": 198, "black peppercorn": 198, "allspice": 169, "sage": 206, "dill": 213, "mint": 4724, "chive": 2059,
+        "garlic paste": 2394, "ginger paste": 2091, "ginger garlic paste": 2394, "garlic clove": 2394,
+        "green chili": 2322, "red chili": 2322, "chili": 2322, "chile": 2322, "serrano pepper": 4858, "serrano": 4858, "poblano": 2413, "poblano pepper": 2413,
+        "chipotle in adobo": 4860, "caper": 4890, "kalamata olive": 1613, "black olive": 1613, "green olive": 5391, "olive": 1613,
+        "roma tomato": 2460, "plum tomato": 2460, "grape tomato": 2460, "fire roasted tomato": 2462, "passata": 6580, "tomato puree": 6580,
+        "marinara": 4735, "marinara sauce": 4735, "russet potato": 2505, "gold potato": 2505, "yukon gold potato": 2505, "red potato": 2505, "leek": 2396,
+        "fennel": 2350, "romaine heart": 2116, "romaine lettuce": 2116, "red cabbage": 2034, "green cabbage": 2361, "english cucumber": 2363,
+        "baby carrot": 2353, "cauliflower": 2385, "green bean": 2370, "asparagus": 1990, "eggplant": 2088, "red pepper": 2484, "green pepper": 2413,
+        "yellow pepper": 2344, "orange zest": 1621, "orange juice": 1619, "orange": 1722, "strawberry": 1749, "blueberry": 1705, "raspberry": 1747,
+        "cranberry": 1538, "coconut": 2559, "coconut flake": 2559, "shredded coconut": 2559, "coconut cream": 2565,
+        "lean ground turkey": 815, "lean ground chicken": 918, "ground chicken": 918, "lean ground pork": 6119, "ground lamb": 3639, "ground veal": 3561,
+        "minced pork": 6121, "minced lamb": 3639, "beef mince": 2690, "pork mince": 6121, "lamb mince": 3639, "whole chicken": 560,
+        "chicken drumstick": 844, "chicken leg": 607, "chicken wing": 626, "pork chop": 1781, "pork tenderloin": 1943, "pork shoulder": 1971,
+        "beef chuck": 5945, "chuck roast": 5945, "beef chuck roast": 5945, "stewing beef": 6285, "beef stew meat": 6285, "stew meat": 6285,
+        "sirloin": 6142, "sirloin steak": 6142, "beef sirloin steak": 6142, "flank steak": 6020, "ribeye": 6066, "ham": 1148, "pancetta": 1936,
+        "anchovy": 2985, "anchovy in oil": 2985, "anchovy packed in oil": 2985, "tuna": 3081, "tuna in water": 3081, "tuna in oil": 3207,
+        "cod": 3194, "tilapia": 5966, "prawn": 3211, "ricotta": 43, "ricotta cheese": 43, "goat cheese": 98, "gruyere": 32, "swiss cheese": 47,
+        "monterey jack": 34, "pepper jack": 34, "cottage cheese": 25, "mascarpone": 28, "creme fraiche": 152, "paneer": 110,
+        "pecorino": 45, "pecorino romano": 45, "romano": 45, "parmigiano reggiano": 40, "fresh mozzarella": 7743, "evaporated milk": 140,
+        "condensed milk": 68, "sweetened condensed milk": 68, "almond milk": 7802, "soy milk": 6330, "oat milk": 7808,
+        "basmati rice": 4471, "jasmine rice": 4471, "arborio rice": 4476, "sushi rice": 4476, "short grain rice": 4476, "cooked short grain rice": 4477,
+        "cooked white rice": 4523, "cooked brown rice": 4497, "wild rice": 4449, "couscous": 4420, "bulgur": 4414, "farro": 6191, "barley": 4411,
+        "lasagna noodle": 4515, "lasagne": 4515, "lasagna sheet": 4515, "lasagne sheet": 4515, "linguine": 4515, "fettuccine": 4515, "rigatoni": 4515,
+        "fusilli": 4515, "rotini": 4515, "noodle": 4512, "rice noodle": 4888, "ramen noodle": 5347, "bread": 4066, "country bread": 4066,
+        "crusty bread": 4066, "sourdough bread": 4063, "sourdough": 4063, "baguette": 4063, "ciabatta": 3700, "breadcrumb": 4069, "panko": 4069,
+        "panko breadcrumb": 4069, "panko bread crumb": 4069, "flour tortilla": 4049, "corn tortilla": 3997, "tortilla": 4049, "tortilla chip": 4127,
+        "red lentil": 4869, "green lentil": 3392, "brown lentil": 3392, "white bean": 3276, "cannellini bean": 3276, "great northern bean": 3276,
+        "navy bean": 3266, "pinto bean": 7086, "red kidney bean": 7085, "refried bean": 3314, "extra firm tofu": 3404, "silken tofu": 7772,
+        "peanut": 3396, "cashew": 5709, "raw cashew": 5709, "pistachio": 2644, "hazelnut": 2567, "pine nut": 2586, "almond flour": 2607,
+        "flaxseed": 4528, "ground flaxseed": 4528, "chia seed": 2511, "sunflower seed": 2526, "pumpkin seed": 2516, "pepita": 2516,
+        "red wine": 2850, "dry red wine": 2850, "white wine": 2852, "dry white wine": 2852, "prosecco": 2852, "champagne": 2852, "sparkling wine": 2852,
+        "rum": 2845, "dark rum": 2845, "white rum": 2845, "brandy": 2844, "cognac": 2844, "bourbon": 2844, "whiskey": 2844, "whisky": 2844, "vodka": 2846,
+        "gin": 2952, "tequila": 2846, "chili oil": 451, "peppermint extract": 216, "almond extract": 216, "black cardamom": 174,
+        "beer": 2943, "mirin": 2848, "sake": 5611, "dashi": 5356,
+        "rice vinegar": 14, "rice wine vinegar": 14, "white wine vinegar": 14, "tamari": 3329, "low sodium soy sauce": 3416, "reduced sodium soy sauce": 3416,
+        "light soy sauce": 3403, "dark soy sauce": 3403, "fish sauce": 4731, "oyster sauce": 4730, "hoisin sauce": 4729, "hot sauce": 1029,
+        "tabasco": 1029, "bbq sauce": 1017, "barbecue sauce": 1017, "pesto": 7591, "maraschino cherry": 1531, "vegetable shortening": 7785,
+        "shortening": 7785, "cooking spray": 6465, "avocado oil": 450, "neutral oil": 451, "sunflower oil": 453, "peanut oil": 418, "grapeseed oil": 436,
+        "low sodium chicken broth": 5340, "reduced sodium chicken broth": 5340, "bone broth": 6541, "beef bouillon": 968, "chicken bouillon": 973,
+        "nut": 2577, "mixed nut": 2577, "pie crust": 3970, "pie shell": 3970, "coriander leaf": 2067, "chopped coriander": 2067,
+        "can corn": 2070, "canned corn": 2070, "frozen corn": 2391, "thickened cream": 138, "roasting chicken": 560,
+        "coffee": 2873, "espresso powder": 2874, "gelatin": 4234, "cream of tartar": 4006, "dijon": 4970, "whole grain mustard": 1135,
         "mustard powder": 192, "powdered mustard": 192, "dry mustard": 192, "hamburger bun": 3985, "bread crumb": 4069,
     ]
     private static let aliasWords = aliases.map { (words: Set(words($0.key)), id: $0.value) }
@@ -976,10 +1137,128 @@ nonisolated enum HealthPlan {
         return cal.date(bySettingHour: h, minute: m, second: 0, of: Day.date(day, cal))!
     }
 
+    /// The active calories of a usual day: the average of the days that have some, nil with fewer than 3 of them.
+    static func usual(_ burned: [Double]) -> Double? {
+        let b = burned.filter { $0 > 0 }
+        return b.count < 3 ? nil : (b.reduce(0, +) / Double(b.count)).rounded()
+    }
+
     /// The entry's nutrients in their own units, leaving out what it doesn't list or has none of.
     static func amounts(_ e: Entry) -> [String: Double] {
         e.per100.compactMapValues { $0 > 0 ? $0 * e.grams / 100 : nil }
     }
+}
+
+// MARK: Weight goal
+
+/// A weight goal, and the daily calories and macros that follow from it, your body and how active you are.
+nonisolated struct Plan: Codable, Equatable, Sendable {
+    enum Goal: String, Codable, CaseIterable, Sendable { case lose, maintain, gain }
+    enum Sex: String, Codable, CaseIterable, Sendable { case female, male, unsaid }
+    enum Activity: String, Codable, CaseIterable, Sendable {
+        case low, light, moderate, high
+        /// A day's calories over those burned at rest.
+        var factor: Double {
+            switch self {
+            case .low: 1.2
+            case .light: 1.375
+            case .moderate: 1.55
+            case .high: 1.725
+            }
+        }
+    }
+
+    /// `kcal` is the calorie target: with activity from Health it's before the day's active calories, which are added as they're burned.
+    struct Numbers: Equatable { var kcal, usual, protein, carbs, fat, weekly: Double }    // usual: kcal on a usual day; weekly: kg
+
+    var on = false                     // off keeps the answers below
+    var goal = Goal.lose
+    var pace = 2                       // steps of 0.25 kg or half a pound a week
+    var pounds = false                 // shows pounds and feet; what's kept is always kg and cm
+    var goalWeight: Double?
+    var weight: Double?
+    var weighedAt = Date.distantPast
+    var height: Double?
+    var birthYear: Int?
+    var sex = Sex.unsaid
+    var activity = Activity.light
+    var active: Double?                // a usual day's active calories, from Health; nil when it has none, and `activity` counts
+    var reached = false                // the goal weight was reached, which turned the goal to maintain
+
+    static let kgPerPound = 0.45359237
+    static let kcalPerKg = 7700.0
+    private var step: Double { pounds ? Self.kgPerPound / 2 : 0.25 }
+
+    /// The paces to choose from: up to 1 kg (2 lb) a week, and 1% of your weight, when losing; half that when gaining.
+    var paces: ClosedRange<Int> { 1...(goal == .gain ? 2 : max(1, Int(min(4, (weight ?? 100) * 0.01 / step)))) }
+
+    /// The chosen pace, or the nearest one that's still offered.
+    var picked: Int { max(1, min(pace, paces.upperBound)) }
+
+    /// The fewest calories a day to suggest for losing weight without a doctor.
+    var least: Double? { goal == .lose ? (sex == .female ? 1200 : 1500) : nil }
+
+    /// Why there's no daily goal, in words; nil when there is one. What's typed or loaded is checked here.
+    func problem(_ year: Int) -> String? {
+        guard let weight, let height, let birthYear, (30...350).contains(weight), (120...230).contains(height), (1900...max(1900, year)).contains(birthYear) else {
+            return "Fill in your weight, height and birth year to see your daily goal."
+        }
+        if year - birthYear < 18 { return "This works for adults only. Under 18, a doctor or dietitian can help." }
+        let healthy = 18.5 * height * height / 10_000
+        if goal == .lose && weight < healthy { return "Your weight is under the healthy range for your height. Choose Maintain or Gain, or talk to a doctor." }
+        guard goal != .maintain, let goalWeight else { return nil }
+        if goal == .lose && goalWeight < healthy { return "That goal weight is under the healthy range for your height, which starts at \(text(healthy))." }
+        if goal == .lose ? goalWeight >= weight : goalWeight <= weight {
+            return "Your goal weight needs to be \(goal == .lose ? "under" : "over") \(text(weight)). If you've reached it, choose Maintain."
+        }
+        return nil
+    }
+
+    /// Resting calories from the Mifflin-St Jeor equation, plus activity, plus or minus the pace. With activity from Health,
+    /// resting calories get a tenth more for digesting food, and the active calories are Health's own.
+    func numbers(_ year: Int) -> Numbers? {
+        guard problem(year) == nil, let weight, let height, let birthYear else { return nil }
+        let body = 10 * weight + 6.25 * height - 5 * Double(year - birthYear)
+        let rest = body + (sex == .male ? 5 : sex == .female ? -161 : -78)
+        let still = active == nil ? rest * activity.factor : rest * 1.1, burn = still + (active ?? 0)
+        let change = goal == .maintain ? 0 : Double(picked) * step * Self.kcalPerKg / 7 * (goal == .lose ? -1 : 1)
+        func to(_ n: Double, _ v: Double) -> Double { (v / n).rounded() * n }
+        let base = to(10, still + change), usual = max(least ?? 0, to(10, base + (active ?? 0)))
+        // Protein by weight, counted up to a healthy one; fat 30% of the calories; carbs the rest.
+        let protein = to(5, min(weight, 25 * height * height / 10_000) * (goal == .maintain ? 1.2 : 1.6)), fat = to(5, usual * 0.3 / 9)
+        return Numbers(kcal: active == nil ? usual : base, usual: usual, protein: protein, carbs: max(0, to(5, (usual - 4 * protein - 9 * fat) / 4)), fat: fat,
+                       weekly: goal == .maintain ? 0 : (usual - burn) * 7 / Self.kcalPerKg)
+    }
+
+    func targets(_ year: Int) -> [String: Target]? {
+        numbers(year).map { ["kcal": .goal($0.kcal), "protein": .min($0.protein), "carbs": .goal($0.carbs), "fat": .goal($0.fat)] }
+    }
+
+    /// Weeks to the goal weight. nil without one, or when the calories can't go low enough to get there in 3 years.
+    func weeks(_ year: Int) -> Double? {
+        guard let n = numbers(year), goal != .maintain, let goalWeight, let weight, n.weekly != 0 else { return nil }
+        let w = (goalWeight - weight) / n.weekly
+        return w > 0 && w < 156 ? w : nil
+    }
+
+    /// A newer weigh-in. Reaching the goal weight turns the goal to keeping it.
+    mutating func weigh(_ kg: Double, at date: Date) {
+        guard date > weighedAt else { return }
+        weight = kg; weighedAt = date
+        guard goal != .maintain, let goalWeight, goal == .lose ? kg <= goalWeight : kg >= goalWeight else { return }
+        goal = .maintain; reached = true
+    }
+
+    /// "82.4 kg" or "181.7 lb".
+    func text(_ kg: Double) -> String {
+        (pounds ? kg / Self.kgPerPound : kg).formatted(.number.precision(.fractionLength(0...1))) + (pounds ? " lb" : " kg")
+    }
+
+    /// "0.5 kg a week" or "1 lb a week".
+    func paceText(_ n: Int) -> String { (Double(n) * (pounds ? 0.5 : 0.25)).formatted() + (pounds ? " lb" : " kg") + " a week" }
+
+    /// "Lose 0.5 kg a week", for the row that opens it.
+    var title: String { goal == .maintain ? "Maintain" : goal.rawValue.capitalized + " " + paceText(picked) }
 }
 
 /// Days left in the 7-day trial, a part day counting as one. 0 once it's over.

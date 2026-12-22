@@ -50,7 +50,7 @@ struct DaySummary: View {
     let totals: Totals
     let targets: [String: Target]
     let empty: Bool
-    var burned: Double = 0          // active calories from Apple Health: they raise the calorie goal
+    var burned: Double = 0          // active calories from Apple Health, already in the calorie goal
     @Environment(\.dynamicTypeSize) private var type
 
     private func amount(_ key: String) -> Double? { empty ? 0 : totals.amounts[key] }
@@ -72,7 +72,7 @@ struct DaySummary: View {
     }
 
     private var calories: some View {
-        let eaten = amount("kcal") ?? 0, goal = (targets["kcal"]?.value ?? 0) + burned
+        let eaten = amount("kcal") ?? 0, goal = targets["kcal"]?.value ?? 0
         let left = goal - eaten
         return VStack(spacing: 8) {
             ZStack {
@@ -87,8 +87,8 @@ struct DaySummary: View {
             Text(left >= 0 ? "\(format(left, "kcal")) left" : "\(format(-left, "kcal")) over")
                 .font(.caption.weight(.medium)).foregroundStyle(left >= 0 ? Color.secondary : Color.red)
             if burned >= 1 {
-                Label("+\(format(burned, "kcal")) active", systemImage: "figure.run")
-                    .font(.caption2).foregroundStyle(.secondary).labelStyle(.titleAndIcon).padding(.top, -6)
+                HStack(spacing: 3) { Image(systemName: "figure.run"); Text("+\(format(burned, "kcal")) active") }
+                    .font(.caption2).foregroundStyle(.secondary).padding(.top, -6)
             }
         }
         .accessibilityElement(children: .combine)

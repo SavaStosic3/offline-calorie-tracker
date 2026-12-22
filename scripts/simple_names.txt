@@ -1,0 +1,1286 @@
+# Simple names for everyday foods. The app shows them instead of the nutrient file's own names and lists them first in search,
+# in this order. A line is the food's code, its simple name and, after |, more words people search for.
+# After a change, run:  python3 scripts/build_cnf.py
+# "Cooked" is without added salt or fat unless the nutrient file has only that.
+
+# Chicken and turkey
+842 Chicken breast, cooked | roasted baked skinless boneless
+841 Chicken breast, raw
+7322 Chicken breast, grilled
+843 Chicken breast, boiled | poached
+839 Chicken breast with skin, cooked
+838 Chicken breast with skin, raw
+6646 Chicken breast, rotisserie
+854 Chicken thigh, cooked | roasted baked skinless boneless
+853 Chicken thigh, raw | skinless boneless
+851 Chicken thigh with skin, cooked
+850 Chicken thigh with skin, raw
+6649 Chicken thigh, rotisserie
+848 Chicken drumstick, cooked
+847 Chicken drumstick, raw
+845 Chicken drumstick with skin, cooked
+844 Chicken drumstick with skin, raw
+614 Chicken leg, cooked
+612 Chicken leg, raw
+610 Chicken leg with skin, cooked
+607 Chicken leg with skin, raw
+629 Chicken wing, cooked
+626 Chicken wing, raw
+919 Ground chicken, cooked | minced
+918 Ground chicken, raw | minced
+567 Chicken, cooked | whole meat only
+565 Chicken, raw | whole meat only
+563 Chicken with skin, cooked | whole
+560 Chicken with skin, raw | whole roasting
+579 Chicken liver, cooked
+578 Chicken liver, raw
+577 Chicken heart, cooked
+575 Chicken gizzard, cooked
+823 Chicken skin, cooked
+5333 Chicken, canned
+6319 Chicken tenders, breaded, cooked | strips fingers
+7035 Chicken nuggets
+820 Cornish hen, cooked
+819 Cornish hen, raw
+6872 Turkey breast, cooked | skinless
+6865 Turkey breast, raw | skinless
+715 Turkey breast with skin, cooked
+6875 Turkey thigh, cooked
+6868 Turkey thigh, raw
+6874 Turkey drumstick, cooked
+719 Turkey wing, cooked
+816 Ground turkey, cooked | minced
+815 Ground turkey, raw | minced
+691 Turkey, cooked | whole meat only
+690 Turkey, raw | whole meat only
+711 Turkey, dark meat, cooked
+5462 Turkey bacon, cooked
+665 Duck, cooked
+664 Duck, raw
+663 Duck with skin, cooked
+672 Goose, cooked
+671 Goose, raw
+5567 Quail, cooked
+5568 Pheasant, cooked
+
+# Beef
+2687 Ground beef, lean, cooked | minced hamburger mince
+2683 Ground beef, lean, raw | minced hamburger mince
+4998 Ground beef, extra lean, cooked | minced hamburger mince
+4996 Ground beef, extra lean, raw | minced hamburger mince
+2694 Ground beef, medium, cooked | minced hamburger mince
+2690 Ground beef, medium, raw | minced hamburger mince
+2700 Ground beef, regular, cooked | minced hamburger mince
+2786 Ground beef, regular, raw | minced hamburger mince
+6144 Sirloin steak, cooked | beef grilled
+6142 Sirloin steak, raw | beef
+6069 Ribeye steak, cooked | beef rib eye grilled
+6066 Ribeye steak, raw | beef rib eye
+6110 Strip steak, cooked | beef new york striploin grilled
+6107 Strip steak, raw | beef new york striploin
+6132 Beef tenderloin, cooked | filet mignon fillet steak
+6129 Beef tenderloin, raw | filet mignon fillet steak
+6117 T-bone steak, cooked | beef porterhouse grilled
+6114 T-bone steak, raw | beef porterhouse
+6023 Flank steak, cooked | beef
+6020 Flank steak, raw | beef
+6035 Round steak, cooked | beef
+6032 Round steak, raw | beef
+5955 Chuck steak, cooked | beef blade
+5950 Chuck steak, raw | beef blade
+6172 Steak, cooked | beef any cut
+6169 Steak, raw | beef any cut
+5948 Chuck roast, cooked | beef pot blade
+5945 Chuck roast, raw | beef pot blade
+6029 Roast beef, cooked | top round
+6026 Roast beef, raw | top round
+5994 Eye of round roast, cooked | beef
+5991 Eye of round roast, raw | beef
+6092 Sirloin tip roast, cooked | beef
+6089 Sirloin tip roast, raw | beef
+6150 Tri-tip, cooked | beef
+6147 Tri-tip, raw | beef
+6081 Prime rib, cooked | beef roast
+6078 Prime rib, raw | beef roast
+4746 Beef brisket, cooked
+4745 Beef brisket, raw
+7358 Beef short ribs, cooked
+7360 Beef short ribs, raw
+6286 Stewing beef, cooked | cubes stew
+6285 Stewing beef, raw | cubes stew
+2790 Corned beef, cooked
+2791 Corned beef, canned
+2657 Beef liver, cooked
+2788 Beef liver, raw
+2654 Beef heart, cooked
+2655 Beef kidney, cooked
+2669 Beef tongue, cooked
+6375 Tripe, cooked | beef
+4086 Beef jerky
+
+# Pork
+1783 Pork chop, cooked | grilled
+1781 Pork chop, raw
+1968 Pork chop, boneless, cooked | grilled
+1967 Pork chop, boneless, raw
+1787 Pork chop, lean, cooked
+1785 Pork chop, lean, raw
+1944 Pork tenderloin, cooked
+1943 Pork tenderloin, raw
+1776 Pork loin, cooked | roast
+1773 Pork loin, raw | roast
+1972 Pork shoulder, cooked | butt roast
+1971 Pork shoulder, raw | butt roast
+1762 Pork leg, cooked | roast
+1761 Pork leg, raw | roast
+1894 Pork back ribs, cooked
+1893 Pork back ribs, raw
+1934 Pork spareribs, cooked | side ribs
+1933 Pork spareribs, raw | side ribs
+6120 Ground pork, lean, cooked | minced
+6119 Ground pork, lean, raw | minced
+6122 Ground pork, cooked | minced
+6121 Ground pork, raw | minced
+1758 Pork belly, raw
+1845 Pork liver, cooked
+7093 Pulled pork in barbecue sauce
+5407 Bacon, cooked | pork
+1936 Bacon, raw | pork
+7219 Back bacon, cooked | canadian peameal
+1981 Back bacon, raw | canadian peameal
+1979 Bacon bits
+1888 Ham, cooked | roasted baked
+1938 Ham, lean, cooked | roasted baked
+1865 Ham, canned
+
+# Lamb, veal and game
+4792 Lamb chop, cooked | loin
+4791 Lamb chop, raw | loin
+4786 Lamb leg, cooked | roast
+4785 Lamb leg, raw | roast
+4800 Lamb shoulder, cooked
+4797 Lamb shoulder, raw
+4784 Lamb shank, cooked
+4783 Lamb shank, raw
+4795 Lamb rack, cooked | rib
+4794 Lamb rack, raw | rib
+3640 Ground lamb, cooked | minced
+3639 Ground lamb, raw | minced
+3480 Lamb cubes, cooked | stewing kabob
+3616 Lamb liver, cooked
+3651 Veal cutlet, cooked | schnitzel
+3649 Veal cutlet, raw
+3653 Veal chop, cooked
+3652 Veal chop, raw
+3562 Ground veal, cooked | minced
+3561 Ground veal, raw | minced
+3560 Stewing veal, cooked
+3619 Veal liver, cooked | calf
+5716 Ground bison, cooked | buffalo
+5715 Ground bison, raw | buffalo
+5717 Bison steak, cooked | buffalo
+4988 Bison steak, raw | buffalo
+3580 Venison, cooked | deer
+3579 Venison, raw | deer
+5729 Ground venison, cooked | deer
+5728 Ground venison, raw | deer
+3582 Elk, cooked
+3588 Moose, cooked
+3578 Caribou, cooked
+3593 Rabbit, cooked
+3592 Rabbit, raw
+3584 Goat, cooked
+3583 Goat, raw
+
+# Deli meats and sausages
+1148 Ham, sliced | deli lunch meat
+1172 Turkey breast, sliced | deli lunch meat
+5693 Chicken breast, sliced | deli lunch meat
+1154 Roast beef, sliced | deli lunch meat
+7161 Salami | deli genoa
+7147 Bologna | deli baloney
+7164 Pepperoni
+6306 Prosciutto
+2792 Pastrami
+7154 Corned beef, sliced | deli lunch meat
+7156 Smoked meat, sliced | deli montreal
+7157 Capicollo
+7163 Mortadella
+5705 Hot dog wiener | frankfurter sausage
+1185 Hot dog wiener, beef | frankfurter sausage
+1147 Hot dog wiener, turkey | frankfurter sausage
+1187 Hot dog wiener, chicken | frankfurter sausage
+5539 Hot dog wiener, veggie | frankfurter vegetarian vegan
+1175 Italian sausage, cooked | pork
+1152 Italian sausage, raw | pork
+7335 Italian sausage, turkey, cooked
+7334 Italian sausage, turkey, raw
+1199 Breakfast sausage, cooked | pork links
+1198 Breakfast sausage, raw | pork links
+7316 Breakfast sausage, turkey, cooked | links
+7318 Chorizo, cooked
+7317 Chorizo, raw
+7319 Chorizo, cured | spanish
+1182 Bratwurst, cooked
+7338 Bratwurst, raw
+7158 Kielbasa | polish sausage
+7343 Merguez, cooked | lamb sausage
+7339 Blood sausage, cooked
+1192 Liverwurst
+1159 Chicken liver pate
+
+# Fish
+3183 Salmon, cooked | baked fillet
+3182 Salmon, raw | fillet
+3156 Salmon, wild, cooked
+3049 Salmon, wild, raw
+3053 Salmon, sockeye, cooked
+3052 Salmon, sockeye, raw
+3193 Salmon, coho, cooked
+3219 Salmon, coho, raw
+5965 Salmon, pink, canned
+3223 Salmon, sockeye, canned
+3050 Salmon, smoked
+3129 Lox | smoked salmon
+3167 Tuna, cooked | yellowfin steak ahi
+3085 Tuna, raw | yellowfin steak ahi sashimi
+3081 Tuna, light, canned in water
+3207 Tuna, light, canned in oil
+3084 Tuna, white, canned in water | albacore
+3083 Tuna, white, canned in oil | albacore
+3195 Cod, cooked | baked fillet
+3194 Cod, raw | fillet
+2999 Cod, dried and salted | bacalao saltfish
+3199 Haddock, cooked
+3198 Haddock, raw
+3012 Halibut, cooked
+3200 Halibut, raw
+5967 Tilapia, cooked
+5966 Tilapia, raw
+3187 Rainbow trout, cooked
+3186 Rainbow trout, raw
+3215 Trout, cooked
+3204 Trout, raw
+3007 Sole or flounder, cooked
+3216 Sole or flounder, raw
+3181 Catfish, cooked
+3180 Catfish, raw
+3141 Mahi-mahi, cooked | mahimahi
+3002 Mahi-mahi, raw | mahimahi
+3067 Snapper, cooked | red
+3066 Snapper, raw | red
+3057 Sea bass, cooked
+3056 Sea bass, raw
+3135 Striped bass, cooked
+2987 Striped bass, raw
+3076 Swordfish, cooked
+3075 Swordfish, raw
+3022 Mackerel, cooked
+3021 Mackerel, raw
+3023 Mackerel, canned
+3015 Herring, cooked
+3014 Herring, raw
+3016 Herring, pickled
+3017 Kippers | smoked herring
+3203 Sardines, canned in oil
+3054 Sardines, canned in tomato sauce
+2985 Anchovies, canned
+2984 Anchovies, raw
+3035 Perch, cooked
+3034 Perch, raw
+3151 Pickerel, cooked | walleye
+3202 Pickerel, raw | walleye
+3037 Pike, cooked
+3036 Pike, raw
+3040 Pollock, cooked
+3039 Pollock, raw
+3090 Hake, cooked | whiting
+3089 Hake, raw | whiting
+3010 Grouper, cooked
+3009 Grouper, raw
+3150 Monkfish, cooked
+3201 Monkfish, raw
+3155 Black cod, cooked | sablefish
+3047 Black cod, raw | sablefish
+3044 Rockfish, cooked
+3043 Rockfish, raw
+5838 Arctic char, cooked
+3230 Arctic char, raw
+3169 Whitefish, cooked
+3208 Whitefish, raw
+3065 Smelt, cooked
+3064 Smelt, raw
+2992 Carp, cooked
+2991 Carp, raw
+3005 Eel, cooked | unagi
+3004 Eel, raw | unagi
+3006 Fish sticks | fingers
+6709 Fish, battered and fried | and chips
+2995 Caviar
+
+# Shellfish
+3212 Shrimp, cooked | prawns
+3211 Shrimp, raw | prawns
+3104 Shrimp, breaded and fried | prawns
+3224 Shrimp, canned | prawns
+3097 Crab, cooked
+3096 Crab, raw
+3098 Crab, canned
+3095 Crab, imitation | surimi stick
+3173 Snow crab, cooked
+3094 King crab, cooked
+3172 Dungeness crab, cooked
+3210 Lobster, cooked
+3209 Lobster, raw
+3103 Crayfish, cooked | crawfish
+3111 Clams, cooked
+3109 Clams, raw
+3112 Clams, canned
+3116 Mussels, cooked
+3115 Mussels, raw
+3120 Oysters, cooked
+3118 Oysters, raw
+3119 Oysters, breaded and fried
+5634 Scallops, cooked
+3213 Scallops, raw
+3125 Squid, raw | calamari
+6712 Calamari, fried | squid
+3176 Octopus, cooked
+3117 Octopus, raw
+
+# Eggs
+125 Egg, raw | eggs whole large
+130 Egg, boiled | eggs hard
+129 Egg, fried | eggs
+132 Egg, poached | eggs
+133 Egg, scrambled | eggs omelette
+126 Egg white, raw | eggs
+6605 Egg white, cooked | eggs
+6420 Egg whites, liquid | eggs carton substitute
+127 Egg yolk, raw | eggs
+6718 Egg yolk, cooked | eggs
+88 Duck egg, raw
+90 Quail egg, raw
+
+# Milk, cream and yogurt
+113 Milk, whole | 3.25% homogenized
+61 Milk, 2%
+63 Milk, 1% | low fat
+114 Milk, skim | nonfat fat free
+70 Chocolate milk, 2%
+4711 Chocolate milk, 1%
+69 Chocolate milk, whole
+124 Buttermilk
+6353 Goat milk
+140 Evaporated milk
+68 Condensed milk, sweetened
+115 Milk powder, skim | dry
+66 Milk powder, whole | dry
+150 Half and half | cream 10%
+136 Coffee cream | table 18%
+138 Heavy cream | whipping 35%
+54 Whipped cream | canned
+152 Sour cream
+5299 Sour cream, light
+5300 Sour cream, fat free
+6961 Yogurt, plain
+6954 Yogurt, plain, low fat
+6948 Yogurt, plain, fat free | nonfat
+6975 Yogurt, plain, full fat | whole milk
+6963 Yogurt, fruit
+6955 Yogurt, fruit, low fat
+6964 Yogurt, vanilla
+7469 Greek yogurt, plain | 2%
+6979 Greek yogurt, plain, fat free | nonfat 0%
+6982 Greek yogurt, plain, full fat | whole milk
+7471 Greek yogurt, fruit
+6981 Greek yogurt, vanilla, fat free
+7121 Goat yogurt, plain
+6987 Soy yogurt, plain | vegan dairy free
+6291 Kefir, plain
+6993 Yogurt drink, fruit
+7788 Eggnog
+56 Coffee creamer, liquid | whitener
+122 Coffee creamer, powder | whitener
+
+# Cheese
+7737 Cheddar cheese
+7738 Cheddar cheese, light
+7741 Marble cheese
+7739 Shredded cheese, cheddar and mozzarella
+7041 Shredded cheese, Tex Mex
+110 Mozzarella cheese
+111 Mozzarella cheese, part skim
+7743 Fresh mozzarella | bocconcini cheese
+40 Parmesan cheese
+39 Parmesan cheese, grated
+45 Romano cheese | pecorino
+7732 Asiago cheese
+108 Feta cheese
+7754 Feta cheese, light
+98 Goat cheese
+47 Swiss cheese
+32 Gruyere cheese
+109 Gouda cheese
+29 Edam cheese
+20 Brie cheese
+21 Camembert cheese
+18 Blue cheese
+42 Provolone cheese
+34 Monterey jack cheese
+24 Colby cheese
+7757 Havarti cheese
+37 Muenster cheese
+7762 Oka cheese
+7745 Cheese curds
+7749 Cheese string | stick mozzarella
+7005 American cheese slice | processed cheddar
+7007 Swiss cheese slice, processed
+25 Cottage cheese
+120 Cottage cheese, 2%
+107 Cottage cheese, 1%
+147 Cottage cheese, dry curd
+43 Ricotta cheese
+44 Ricotta cheese, light
+28 Cream cheese
+5563 Cream cheese, light
+
+# Butter, oils and fats
+118 Butter
+92 Butter, unsalted
+5307 Butter, light
+7829 Ghee | clarified butter
+7463 Margarine
+7475 Margarine, light
+422 Olive oil
+451 Canola oil
+5510 Vegetable oil
+453 Sunflower oil
+437 Corn oil
+418 Peanut oil
+424 Sesame oil
+420 Coconut oil
+450 Avocado oil
+436 Grapeseed oil
+5497 Flaxseed oil
+433 Safflower oil
+439 Walnut oil
+6465 Cooking spray | pam oil
+464 Lard | pork fat
+414 Beef tallow
+5310 Bacon fat | grease
+7785 Shortening | crisco
+
+# Milk alternatives and protein powder
+7800 Almond milk
+7802 Almond milk, unsweetened
+7811 Soy milk
+6330 Soy milk, unsweetened
+7808 Oat and quinoa milk, unsweetened
+4780 Rice milk
+7478 Coconut milk drink | beverage carton
+7479 Coconut milk drink, unsweetened | beverage carton
+7531 Cashew milk, unsweetened
+2565 Coconut milk, canned
+2564 Coconut cream, sweetened
+7231 Whey protein powder
+7229 Whey protein isolate
+7232 Soy protein powder
+
+# Vegetables
+2374 Broccoli, raw
+2375 Broccoli, cooked | steamed boiled
+2376 Broccoli, frozen
+2385 Cauliflower, raw
+2046 Cauliflower, cooked | steamed boiled
+2047 Cauliflower, frozen
+2380 Carrot, raw
+2353 Baby carrots, raw
+2381 Carrot, cooked | steamed boiled
+2382 Carrots, canned
+2386 Celery, raw
+2387 Celery, cooked
+2363 Cucumber
+4848 Cucumber, peeled
+2460 Tomato, raw | cherry grape
+2461 Tomato, cooked
+2462 Tomatoes, canned | whole diced
+4736 Tomatoes, crushed, canned
+2463 Tomatoes, stewed, canned
+2257 Tomatoes with green chilies, canned | rotel
+6579 Tomato paste
+2465 Tomato sauce
+6580 Tomato puree | passata
+2348 Sun-dried tomatoes
+2349 Sun-dried tomatoes in oil
+2401 Onion, raw | yellow red white
+2402 Onion, cooked | boiled
+5960 Onion, sauteed | fried
+5414 Sweet onion, raw | vidalia
+2144 Green onion | scallion spring
+2326 Shallot
+2396 Leek, raw
+2397 Leek, cooked
+2394 Garlic
+2091 Ginger root | fresh
+2484 Red bell pepper, raw | sweet
+2486 Red bell pepper, cooked | sweet
+2413 Green bell pepper, raw | sweet
+2414 Green bell pepper, cooked | sweet
+2344 Yellow bell pepper, raw | sweet orange
+4860 Jalapeno pepper, raw | jalapeño
+2477 Jalapeno pepper, canned | jalapeño pickled
+2322 Chili pepper, raw | hot
+4857 Banana pepper, raw
+2213 Spinach, raw | baby
+2214 Spinach, cooked
+2216 Spinach, frozen
+2395 Kale, raw
+2105 Kale, cooked
+2052 Swiss chard, raw
+2053 Swiss chard, cooked
+2063 Collard greens, raw
+2064 Collard greens, cooked
+2126 Mustard greens, raw
+2127 Mustard greens, cooked
+2021 Beet greens, raw
+2086 Dandelion greens, raw
+2352 Arugula | rocket
+2116 Romaine lettuce
+2398 Iceberg lettuce
+2115 Butter lettuce | boston bibb
+2117 Leaf lettuce | green
+6616 Mixed greens | salad spring mix mesclun
+2276 Watercress
+2345 Radicchio
+2056 Belgian endive
+2090 Escarole or endive
+2361 Cabbage, raw
+2362 Cabbage, cooked
+2034 Red cabbage, raw
+2035 Red cabbage, cooked
+6304 Napa cabbage, raw | chinese
+4882 Napa cabbage, cooked | chinese
+2038 Bok choy, raw | pak choi
+2039 Bok choy, cooked | pak choi
+2201 Sauerkraut
+7599 Kimchi
+2378 Brussels sprouts, raw
+2379 Brussels sprouts, cooked
+1990 Asparagus, raw
+1991 Asparagus, cooked
+2366 Asparagus, canned
+2370 Green beans, raw | string
+2371 Green beans, cooked | string
+2018 Green beans, frozen | string
+2372 Green beans, canned | string
+2409 Green peas, raw
+2410 Green peas, cooked
+2151 Green peas, frozen
+2412 Green peas, frozen, cooked
+2411 Green peas, canned
+2408 Snow peas, raw | snap sugar
+2146 Snow peas, cooked | snap sugar
+2388 Corn, raw | sweet cob
+2068 Corn, cooked | sweet cob
+2391 Corn, frozen | sweet
+2070 Corn, canned | sweet
+2389 Creamed corn
+2225 Zucchini, raw | courgette
+2226 Zucchini, cooked | courgette
+2303 Yellow squash, raw | summer
+2304 Yellow squash, cooked | summer
+2451 Butternut squash, raw
+2452 Butternut squash, cooked | baked roasted
+2448 Acorn squash, raw
+2449 Acorn squash, cooked | baked roasted
+2458 Spaghetti squash, raw
+2459 Spaghetti squash, cooked
+2441 Pumpkin, raw
+2442 Pumpkin, cooked
+2192 Pumpkin, canned | puree
+2088 Eggplant, raw | aubergine
+2089 Eggplant, cooked | aubergine
+2399 Mushrooms, raw | white button
+2123 Mushrooms, cooked | boiled
+5958 Mushrooms, sauteed | white stir-fried
+2400 Mushrooms, canned
+4974 Cremini mushrooms, raw | brown
+4973 Portobello mushroom, raw
+5957 Portobello mushroom, grilled
+6904 Shiitake mushrooms, raw
+2125 Shiitake mushrooms, cooked
+2124 Shiitake mushrooms, dried
+4866 Oyster mushrooms, raw
+2343 Enoki mushrooms, raw
+2505 Potato, raw
+2478 Potato, baked
+2422 Potato, boiled
+2506 Potato with skin, boiled
+2479 Potato, microwaved
+5277 Mashed potatoes | homemade
+2425 Potatoes, canned
+2435 French fries, oven-baked | potato frozen
+4664 French fries | potato fast food fried
+2431 Hash browns | potato hashed
+2240 Sweet potato, raw
+2241 Sweet potato, baked | cooked
+2242 Sweet potato, boiled | cooked
+2283 Yam, raw
+2284 Yam, cooked
+2500 Beet, raw
+2501 Beet, cooked
+2476 Beets, pickled
+2373 Beets, canned
+2443 Radish
+2196 Daikon radish, raw
+2470 Turnip, raw
+2262 Turnip, cooked
+2263 Turnip greens, raw
+2264 Turnip greens, cooked
+2444 Rutabaga, raw | swede
+2445 Rutabaga, cooked | swede
+2406 Parsnip, raw
+2407 Parsnip, cooked
+2049 Celery root, raw | celeriac
+2109 Kohlrabi, raw
+2350 Fennel, raw
+2364 Artichoke, raw
+2365 Artichoke, cooked
+6618 Artichoke hearts, canned
+6298 Artichoke hearts, marinated
+2134 Okra, raw
+2135 Okra, cooked
+5410 Rapini, raw | broccoli rabe
+5411 Rapini, cooked | broccoli rabe
+2285 Jicama, raw
+2045 Cassava, raw | yuca
+2247 Taro, raw
+2248 Taro, cooked
+1661 Plantain, raw
+1662 Plantain, cooked
+2347 Tomatillo
+2008 Bean sprouts, raw | mung
+2009 Bean sprouts, cooked | mung
+1982 Alfalfa sprouts
+2367 Bamboo shoots, canned
+2275 Water chestnuts, canned
+2354 Hearts of palm, canned
+2357 Nopales, cooked | cactus
+4906 Fiddleheads, raw
+2119 Lotus root, cooked
+1996 Bitter melon leaves, cooked
+1997 Bitter melon, raw
+2055 Chayote, cooked
+2499 Nori | seaweed dried sushi
+2321 Wakame | seaweed
+2271 Mixed vegetables, frozen
+2272 Mixed vegetables, frozen, cooked
+6612 Stir-fry vegetables, frozen, cooked
+2156 Peas and carrots, frozen, cooked
+5391 Green olives
+1613 Black olives | ripe
+2495 Dill pickles | cucumber
+2337 Sweet pickles | cucumber gherkins
+2340 Relish | sweet pickle
+4890 Capers
+4891 Horseradish
+7693 Pickled ginger | sushi
+
+# Beans, lentils and soy
+3254 Black beans, canned
+3377 Black beans, cooked | boiled
+3376 Black beans, dry
+7061 Chickpeas, canned | garbanzo drained rinsed
+3390 Chickpeas, cooked | garbanzo boiled
+3389 Chickpeas, dry | garbanzo
+7085 Kidney beans, canned | red drained rinsed
+6366 Kidney beans, cooked | red boiled
+6367 Kidney beans, dry | red
+7086 Pinto beans, canned | drained rinsed
+3270 Pinto beans, cooked | boiled
+3269 Pinto beans, dry
+3276 White beans, canned | cannellini
+3386 White beans, cooked | cannellini boiled
+3385 White beans, dry | cannellini
+3266 Navy beans, canned
+3384 Navy beans, cooked | boiled
+3383 Navy beans, dry
+2004 Lima beans, cooked | butter
+2006 Lima beans, frozen | butter
+3284 Black-eyed peas, canned
+3283 Black-eyed peas, cooked
+3282 Black-eyed peas, dry
+3393 Lentils, cooked | green brown boiled
+3392 Lentils, dry | green brown
+5918 Red lentils, cooked
+4869 Red lentils, dry
+3395 Split peas, cooked
+3394 Split peas, dry
+3298 Mung beans, cooked
+3297 Mung beans, dry
+3244 Adzuki beans, cooked | red
+3388 Fava beans, cooked | broad
+3387 Fava beans, dry | broad
+3248 Baked beans, canned
+3314 Refried beans, canned
+6218 Edamame, cooked | soybeans shelled
+6217 Edamame, frozen | soybeans shelled
+3401 Soybeans, cooked
+3400 Soybeans, dry
+3418 Tofu, firm
+3404 Tofu, extra firm
+4909 Tofu, soft
+7772 Tofu, silken
+6577 Tofu, fried
+3321 Tempeh
+3319 Miso | paste
+3320 Natto
+6591 Wheat gluten | seitan flour
+4870 Hummus
+3339 Falafel
+5968 Veggie burger patty | vegetarian vegan soy
+3315 Veggie bacon | vegetarian vegan meatless
+3316 Veggie sausage | vegetarian vegan meatless
+5541 Veggie meatballs | vegetarian vegan meatless
+5537 Veggie chicken | vegetarian vegan meatless
+
+# Fruit
+1696 Apple | with skin
+1697 Apple, peeled
+7216 Gala apple
+7218 Fuji apple
+7215 Granny Smith apple | green
+7214 Red Delicious apple
+7126 Golden Delicious apple
+1700 Applesauce, unsweetened
+1701 Applesauce, sweetened
+1490 Apple, dried
+1498 Apricot
+1507 Apricots, dried
+1511 Avocado
+1704 Banana
+1705 Blueberries
+1706 Blueberries, frozen
+6381 Wild blueberries
+7209 Blueberries, dried
+1749 Strawberries
+1750 Strawberries, frozen
+1747 Raspberries
+7426 Raspberries, frozen
+1515 Blackberries
+1517 Blackberries, frozen
+1538 Cranberries
+5390 Cranberries, dried | craisins
+1531 Cherries | sweet
+1526 Sour cherries | tart
+7208 Tart cherries, dried | sour
+1718 Grapes | red green
+1722 Orange
+1616 Navel orange
+5956 Clementine
+1623 Mandarin | tangerine
+1726 Mandarin oranges, canned
+1714 Grapefruit | pink white red
+1587 Lemon
+1592 Lemon zest | peel
+1621 Orange zest | peel
+1593 Lime
+1728 Peach
+1633 Peaches, canned in juice
+1635 Peaches, canned in syrup
+1640 Peaches, dried
+1611 Nectarine
+1740 Plum
+1742 Prunes | dried plums
+1731 Pear
+1693 Asian pear
+1645 Pears, canned in juice
+1647 Pears, canned in syrup
+1734 Pineapple
+1736 Pineapple, canned in juice
+1603 Mango
+7597 Mango, dried
+1628 Papaya
+1585 Kiwi
+6790 Golden kiwi
+1691 Watermelon
+1721 Cantaloupe | melon
+1605 Honeydew melon
+1667 Pomegranate
+1711 Fig
+1549 Figs, dried
+5401 Medjool dates
+1710 Dates
+1745 Raisins
+1744 Golden raisins | sultanas
+1542 Currants, dried
+1709 Red currants
+1541 Black currants
+1578 Guava
+1630 Passion fruit
+1596 Lychee
+7579 Dragon fruit
+1581 Jackfruit
+1523 Star fruit
+1653 Persimmon
+1675 Quince
+1586 Kumquat
+1560 Gooseberries
+1748 Rhubarb
+7596 Goji berries, dried
+1689 Tamarind
+1552 Fruit cocktail, canned in juice
+2558 Coconut, raw
+2559 Coconut, shredded, unsweetened | desiccated flakes
+2603 Coconut, shredded, sweetened | flakes
+
+# Grains, rice and pasta
+4523 White rice, cooked | long grain basmati jasmine
+4471 White rice, dry | long grain basmati jasmine uncooked raw
+4497 Brown rice, cooked
+4496 Brown rice, dry | uncooked raw
+4477 Short-grain rice, cooked | sushi sticky white
+4476 Short-grain rice, dry | sushi arborio white uncooked raw
+4482 Instant rice, cooked | minute white
+4473 Parboiled rice, cooked | converted white
+4425 Sticky rice, cooked | glutinous sweet
+4450 Wild rice, cooked
+4449 Wild rice, dry
+5917 Quinoa, cooked
+4495 Quinoa, dry
+4490 Couscous, cooked
+4420 Couscous, dry
+4489 Bulgur, cooked
+4414 Bulgur, dry
+4486 Barley, cooked | pearl
+4411 Barley, dry | pearl
+4413 Buckwheat, cooked | kasha
+4412 Buckwheat, dry | kasha
+4492 Millet, cooked
+4491 Millet, dry
+6674 Amaranth, cooked
+4409 Amaranth, dry
+6337 Spelt, cooked | farro
+6191 Spelt, dry | farro
+1465 Oatmeal, cooked | porridge rolled oats
+4421 Oats, dry | rolled oatmeal porridge
+1413 Instant oatmeal, dry | oats
+1414 Instant oatmeal, cooked | oats porridge
+4493 Oat bran, dry
+4494 Oat bran, cooked
+1398 Cream of wheat, cooked
+1229 Grits, cooked | polenta corn
+4418 Cornmeal | polenta grits
+4464 Pasta, cooked | spaghetti macaroni penne noodles white
+4515 Pasta, dry | spaghetti macaroni penne noodles white uncooked
+4517 Whole wheat pasta, cooked | spaghetti
+4516 Whole wheat pasta, dry | spaghetti
+7629 Gluten-free pasta, cooked | brown rice
+4503 Fresh pasta, cooked
+4458 Egg noodles, cooked
+4512 Egg noodles, dry
+4874 Rice noodles, cooked | vermicelli pad thai
+4888 Rice noodles, dry | vermicelli pad thai
+4461 Soba noodles, cooked | buckwheat
+4460 Soba noodles, dry | buckwheat
+3299 Glass noodles, dry | cellophane mung bean
+5347 Ramen noodles, dry | instant
+1242 Corn flakes | cereal breakfast
+1232 Bran flakes | cereal breakfast
+6916 Crispy rice cereal | rice krispies breakfast
+1475 Cheerios | cereal breakfast oat
+
+# Bread and baked goods
+4066 White bread
+3732 White bread, toasted | toast
+4067 Whole wheat bread | brown
+4068 Whole wheat bread, toasted | toast brown
+3702 Multigrain bread
+3703 Multigrain bread, toasted | toast
+4065 Rye bread
+4063 French bread | sourdough baguette
+3700 Italian bread
+3711 Pumpernickel bread
+3714 Raisin bread
+7282 Sprouted grain bread | wheat ezekiel
+7679 Gluten-free bread
+3695 Challah | egg bread
+7073 Focaccia
+7087 Garlic bread
+3693 Cornbread
+3688 Banana bread
+3708 Pita bread, white
+3709 Pita bread, whole wheat
+4049 Flour tortilla | wrap
+7258 Whole wheat tortilla | wrap
+3997 Corn tortilla
+3994 Taco shell
+3671 Bagel | plain
+7067 Bagel, whole wheat
+3675 Bagel, cinnamon raisin
+3900 English muffin
+3908 English muffin, whole wheat
+3985 Hamburger bun | hot dog roll
+7666 Hamburger bun, whole wheat | hot dog roll
+4073 Dinner roll | bun
+3988 Kaiser roll | bun
+3882 Croissant
+3685 Biscuit | buttermilk
+3935 Pancake | homemade
+4035 Waffle | frozen toasted
+3911 French toast | homemade
+3916 Blueberry muffin
+6631 Carrot muffin
+6632 Chocolate chip muffin
+6611 Bran muffin | raisin
+3897 Glazed doughnut | donut
+3891 Plain doughnut | donut cake
+7088 Cinnamon bun | roll
+3743 Stuffing, prepared
+3740 Stuffing from a mix, prepared | bread
+3885 Croutons
+4069 Bread crumbs | panko
+3974 Phyllo dough | filo
+3970 Pie crust, unbaked | shell frozen
+3971 Pie crust, baked | shell
+3973 Puff pastry
+3872 Soda crackers | saltines
+4072 Butter crackers | ritz
+3878 Whole wheat crackers
+7658 Rice crackers
+3826 Graham crackers
+4124 Rice cakes
+3862 Matzo
+
+# Baking and sweeteners
+4501 Flour, all-purpose | white wheat
+4500 Flour, whole wheat
+4445 Flour, bread
+4446 Flour, cake
+4444 Flour, self-rising
+4429 Flour, rice | white
+4886 Flour, chickpea | besan
+2607 Flour, almond | meal
+6275 Flour, oat
+2440 Flour, potato
+4488 Flour, buckwheat
+6184 Flour, cassava
+4419 Cornstarch
+4433 Tapioca, dry
+4442 Wheat bran
+1223 Wheat germ
+4318 Sugar | white granulated
+4317 Brown sugar
+4319 Icing sugar | powdered confectioners
+4294 Honey
+4326 Maple syrup
+4193 Pancake syrup | table
+7129 Agave syrup | nectar
+4299 Molasses
+4323 Corn syrup
+7245 Stevia | sweetener
+5975 Splenda | sucralose sweetener
+4223 Cocoa powder
+4148 Chocolate chips | semisweet
+4147 Baking chocolate, unsweetened
+4155 White chocolate
+4003 Baking powder
+4005 Baking soda
+4008 Yeast, dry
+4006 Cream of tartar
+4234 Gelatin, unsweetened
+216 Vanilla extract
+2193 Pumpkin pie filling
+
+# Nuts and seeds
+2534 Almonds | raw
+2536 Almonds, roasted
+2624 Almonds, roasted, salted
+2605 Almond butter
+5709 Cashews | raw
+2546 Cashews, roasted
+2627 Cashews, roasted, salted
+2548 Cashew butter
+2590 Walnuts | raw
+2582 Pecans | raw
+2644 Pistachios | raw shelled
+2588 Pistachios, roasted | shelled
+2637 Pistachios, roasted, salted | shelled
+2567 Hazelnuts | raw filberts
+2575 Macadamia nuts | raw
+2544 Brazil nuts
+2586 Pine nuts
+2594 Chestnuts, roasted
+3396 Peanuts, raw
+3362 Peanuts, roasted
+3302 Peanuts, roasted, salted
+3399 Peanut butter
+3309 Peanut butter, crunchy | chunky
+6289 Peanut butter, natural
+2577 Mixed nuts
+2617 Mixed nuts, salted
+4392 Trail mix
+2511 Chia seeds
+4528 Flax seeds | ground flaxseed linseed
+7568 Hemp hearts | seeds
+2516 Pumpkin seeds | pepitas raw
+2517 Pumpkin seeds, roasted | pepitas
+2526 Sunflower seeds | raw
+2527 Sunflower seeds, roasted
+2529 Sunflower seed butter
+2611 Sesame seeds
+2521 Sesame seeds, whole, toasted
+2522 Sesame seeds, toasted
+2593 Tahini | sesame paste
+
+# Herbs and spices
+214 Salt
+198 Black pepper
+200 White pepper
+212 Basil, fresh
+171 Basil, dried
+2405 Parsley, fresh
+197 Parsley, dried
+2067 Cilantro, fresh | coriander leaves
+215 Thyme, fresh
+210 Thyme, dried
+4723 Rosemary, fresh
+204 Rosemary, dried
+213 Dill, fresh
+185 Dill, dried
+4724 Mint, fresh | peppermint
+2059 Chives, fresh
+195 Oregano, dried
+206 Sage, ground
+209 Tarragon, dried
+191 Marjoram, dried
+207 Savory, ground
+172 Bay leaf
+4853 Lemongrass
+188 Garlic powder
+194 Onion powder
+196 Paprika | smoked
+177 Chili powder
+199 Cayenne pepper | red flakes
+182 Cumin
+181 Coriander seed | ground
+183 Curry powder
+211 Turmeric
+189 Ginger, ground
+178 Cinnamon
+193 Nutmeg
+179 Cloves
+169 Allspice
+174 Cardamom
+190 Mace
+186 Fennel seed
+187 Fenugreek seed
+173 Caraway seed
+175 Celery seed
+184 Dill seed
+192 Mustard seed | powder
+201 Poppy seeds
+170 Anise seed
+205 Saffron
+203 Pumpkin pie spice
+202 Poultry seasoning
+6312 Taco seasoning
+7203 Chili seasoning
+
+# Sauces, spreads and condiments
+2494 Ketchup
+4970 Mustard, yellow
+1135 Mustard, Dijon or brown
+531 Mayonnaise
+5332 Mayonnaise, light | reduced fat
+3403 Soy sauce
+3416 Soy sauce, less sodium | low reduced
+3329 Tamari
+1133 Worcestershire sauce
+1029 Hot sauce
+7593 Sriracha
+1017 Barbecue sauce | bbq
+1025 Salsa
+7044 Salsa verde
+4735 Pasta sauce | marinara spaghetti tomato
+7591 Pesto
+4729 Hoisin sauce
+4731 Fish sauce
+4730 Oyster sauce
+997 Teriyaki sauce
+7020 Sweet and sour sauce
+4727 Plum sauce
+7249 Peanut sauce
+1131 Tartar sauce
+7084 Cocktail sauce | seafood
+1130 Steak sauce
+4734 Cheese sauce
+6903 Hollandaise sauce
+6197 Pizza sauce
+7659 Enchilada sauce
+1539 Cranberry sauce
+1001 Beef gravy
+1003 Chicken gravy
+1009 Turkey gravy
+14 White vinegar
+13 Apple cider vinegar
+6196 Balsamic vinegar
+6195 Red wine vinegar
+5330 Ranch dressing
+532 Italian dressing
+5515 Caesar dressing
+533 French dressing
+526 Thousand Island dressing
+534 Blue cheese dressing
+7045 Honey mustard dressing
+428 Oil and vinegar dressing | vinaigrette
+4295 Jam | preserves strawberry
+4379 Apricot jam | preserves
+4296 Jelly | grape
+4298 Marmalade | orange
+4293 Apple butter
+5736 Chocolate hazelnut spread | nutella
+5605 Yeast extract spread | marmite vegemite
+4868 Wasabi root
+7660 Wasabi
+7713 Baba ganoush | eggplant dip
+6787 Spinach dip
+
+# Broth and soup
+6541 Chicken broth | stock
+5340 Chicken broth, less sodium | stock low reduced
+927 Beef broth | stock
+7371 Beef broth, less sodium | stock low reduced
+7374 Vegetable broth | stock
+973 Chicken bouillon cube | stock
+968 Beef bouillon cube | stock
+5356 Fish broth | stock dashi
+935 Chicken noodle soup
+1128 Tomato soup
+6732 Vegetable soup | homemade
+946 Minestrone soup
+7403 Lentil soup
+7406 Split pea soup
+7399 Cream of mushroom soup
+7394 Cream of chicken soup
+7039 Clam chowder
+6324 Butternut squash soup
+
+# Snacks and sweets
+4110 Popcorn, air-popped
+5501 Popcorn, popped in oil
+6348 Popcorn, microwave, butter
+4407 Potato chips
+4127 Tortilla chips
+4394 Pretzels
+4092 Cheese puffs | cheetos
+4351 Banana chips
+4096 Fruit leather
+1222 Granola
+6601 Granola bar, chewy | chocolate chip
+6596 Granola bar, crunchy
+6672 Dark chocolate, 70-85%
+6670 Dark chocolate, 45-59%
+6671 Dark chocolate, 60-69% | bittersweet
+4186 Milk chocolate
+4183 Marshmallows
+4175 Hard candy
+4163 Vanilla ice cream
+4288 Chocolate ice cream
+4289 Strawberry ice cream
+164 Frozen yogurt
+4165 Sherbet
+4291 Ice pop | popsicle
+4237 Chocolate pudding
+4254 Vanilla pudding
+4247 Rice pudding
+4230 Jello | gelatin dessert
+4010 Chocolate chip cookie, homemade
+4009 Oatmeal cookie, homemade
+3807 Brownie, homemade
+3845 Shortbread cookie
+3942 Apple pie
+3963 Pumpkin pie
+3800 Cheesecake
+6626 Chocolate cake
+
+# Drinks
+2933 Water | tap
+2918 Sparkling water | mineral
+2873 Coffee, black | brewed
+4981 Coffee, decaf | brewed
+4779 Espresso | coffee
+6704 Latte | coffee
+2875 Instant coffee, prepared
+2874 Instant coffee, powder | espresso
+2909 Tea, black | brewed
+7624 Green tea | brewed
+2916 Herbal tea | brewed
+6703 Chai latte | tea
+7611 Iced tea, sweetened | lemon
+7616 Iced tea, unsweetened
+1620 Orange juice | carton
+1619 Orange juice, fresh | squeezed
+1495 Apple juice
+1576 Grape juice
+1657 Pineapple juice
+2956 Cranberry juice cocktail
+5593 Cranberry juice, unsweetened
+1716 Grapefruit juice
+6661 Pomegranate juice
+1673 Prune juice
+2464 Tomato juice
+2473 Vegetable juice | v8
+2312 Carrot juice
+1589 Lemon juice, fresh
+1590 Lemon juice, bottled
+1594 Lime juice, fresh
+1595 Lime juice, bottled
+2893 Lemonade
+7224 Coconut water
+5288 Cola | coke pepsi soda pop
+2926 Diet cola | coke pepsi zero soda pop
+2855 Ginger ale | soda pop
+2857 Lemon-lime soda | sprite 7up pop
+2858 Orange soda | pop
+2861 Root beer | soda pop
+2853 Club soda
+2860 Tonic water
+5962 Sports drink | gatorade
+2871 Hot chocolate | cocoa
+2943 Beer
+2835 Light beer
+2966 Non-alcoholic beer
+2850 Red wine
+2852 White wine
+2848 Sweet wine | dessert port sherry marsala
+7619 Rose wine | rosé
+2846 Vodka
+2952 Gin
+2845 Rum
+2844 Whisky | whiskey bourbon scotch
+5611 Sake
+7617 Hard cider
+
+# Prepared foods
+6425 Cheese pizza | slice
+6429 Pepperoni pizza | slice
+4635 Hamburger | fast food
+4617 Cheeseburger | fast food
+4644 Hot dog in a bun
+7141 Macaroni and cheese | mac kraft dinner
+6742 Lasagna with meat
+6767 Spaghetti with meat sauce | bolognese
+4963 Chili with beans and beef | con carne
+6764 Sushi with fish
+2062 Coleslaw
+2187 Potato salad
+3086 Tuna salad
+6741 Caesar salad
+6738 Greek salad
+6737 Garden salad with dressing
+2404 Onion rings
+6772 Poutine
+7697 Pierogi | perogies
+4001 Wonton wrapper | egg roll

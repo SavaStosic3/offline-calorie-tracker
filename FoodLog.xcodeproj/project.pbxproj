@@ -232,7 +232,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -266,7 +266,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -296,7 +296,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes and read nutrition labels to log food.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Forkstead reads the active calories you burn, to add them to the day's calorie goal, and your weight, to show it in Trends.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Forkstead reads the active calories you burn, to add them to the day's calorie goal, and your weight, for Trends and your weight goal.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Forkstead writes the calories, macros, vitamins and minerals you log to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -318,7 +318,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes and read nutrition labels to log food.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Forkstead reads the active calories you burn, to add them to the day's calorie goal, and your weight, to show it in Trends.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Forkstead reads the active calories you burn, to add them to the day's calorie goal, and your weight, for Trends and your weight goal.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Forkstead writes the calories, macros, vitamins and minerals you log to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

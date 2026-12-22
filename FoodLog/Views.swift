@@ -15,7 +15,11 @@ struct MainView: View {
             DashboardView(store: store).tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }.tag("trends")
             SettingsView(store: store).tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
         }
-        .onChange(of: phase) { if phase == .active { store.rollDay() } }
+        .task(id: phase) {
+            guard phase == .active else { return }
+            store.rollDay()
+            await store.updatePlan()
+        }
         // A tap in a widget: forkstead://trends opens a tab, forkstead://add/scan/lunch a way to add food.
         .onOpenURL { url in
             let path = url.pathComponents.dropFirst()
@@ -55,16 +59,12 @@ struct TodayView: View {
                 let totals = Totals(store.dayEntries)
                 let empty = store.dayEntries.isEmpty
                 Section {
-                    DaySummary(totals: totals, targets: store.targets, empty: empty,
-                               burned: healthOn ? Health.shared.burned[store.day] ?? 0 : 0)
+                    let targets = store.targets.merging(["kcal": store.target("kcal", on: store.day)]) { $1 }
+                    DaySummary(totals: totals, targets: targets, empty: empty, burned: store.burned[store.day] ?? 0)
                     NavigationLink {
-                        MicrosView(totals: totals, targets: store.targets, empty: empty)
+                        MicrosView(totals: totals, targets: targets, entries: store.dayEntries)
                     } label: {
-                        LabeledContent {
-                            Text(totals.microsKnown.map { "data for \(percent($0))" } ?? "")
-                        } label: {
-                            Label("All nutrients", systemImage: "list.bullet.rectangle")
-                        }
+                        Label("All nutrients", systemImage: "list.bullet.rectangle")
                     }
                     if store.data.entries.isEmpty && store.data.targets.isEmpty {   // a new user: 2,000 kcal is only a start
                         NavigationLink { TargetsView(store: store) } label: { Label("Set your targets", systemImage: "target") }
