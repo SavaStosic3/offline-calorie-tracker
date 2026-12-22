@@ -12,7 +12,7 @@ struct FoodLogApp: App {
         WindowGroup {
             Group {
                 if unlock.open { MainView(store: store).environment(unlock) }
-                else { UnlockView(unlock: unlock, store: store) }
+                else { LockedView(unlock: unlock, store: store) }
             }
             .task { await unlock.watch() }
             .onChange(of: phase) { if phase == .active { Task { await unlock.refresh() } } }
