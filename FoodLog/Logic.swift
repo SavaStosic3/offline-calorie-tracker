@@ -383,6 +383,17 @@ nonisolated func fold(_ s: String) -> String { s.folding(options: [.caseInsensit
 
 /// Every word must appear. Your own foods first, then names whose first word is the first word asked, then shorter names.
 nonisolated func search(_ query: String, in items: [SearchItem], limit: Int = 60) -> [SearchItem] {
+    let found = match(query, in: items, limit: limit)
+    guard found.isEmpty else { return found }
+    let canadian = americanWords.reduce(fold(query)) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+    return canadian == fold(query) ? [] : match(canadian, in: items, limit: limit)
+}
+
+/// What Americans type and the Canadian Nutrient File's words for it, tried when nothing matches as typed.
+nonisolated private let americanWords = ["bell pepper": "pepper sweet", "heavy cream": "cream whipping", "fiber": "fibre",
+                                         "flavor": "flavour", "american cheese": "cheese processed", "jello": "gelatin dessert"]
+
+nonisolated private func match(_ query: String, in items: [SearchItem], limit: Int) -> [SearchItem] {
     // ponytail: plural "s" dropped from words over 3 letters ("eggs" finds "Egg"); real stemming if that falls short.
     let words = fold(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber })
         .map { $0.count > 3 && $0.hasSuffix("s") ? String($0.dropLast()) : String($0) }

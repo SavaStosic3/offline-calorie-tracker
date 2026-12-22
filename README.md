@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icon.png" width="112" alt="Food Log app icon: a fork and knife inside a progress ring">
+<img src="docs/icon.png" width="112" alt="Forkstead app icon: a fork and knife inside a progress ring">
 
-# Food Log
+# Forkstead
 
 **An offline calorie and nutrition tracker for iPhone, with no account.**
 
@@ -12,7 +12,7 @@
 
 </div>
 
-Food Log is a free, open-source food diary. Scan a barcode, search a food or log a recipe, and see your calories, macros,
+Forkstead is an open-source food diary. Scan a barcode, search a food or log a recipe, and see your calories, macros,
 vitamins and minerals against your own targets. Everything you log stays on your iPhone.
 
 ## Features
@@ -37,12 +37,13 @@ There is no account, no server, no ads and no tracking. The app goes online only
 | Search packaged foods | Open Food Facts | Your search words and your iPhone's region |
 | Import a recipe from a link | That website | A request for the page |
 
-Your log is kept in plain JSON files in the app and in your iPhone's own backups. Deleting the app deletes it from the phone. In **Settings → Your data** you can export
-everything as one file and load it back later or on a new phone. You can also export the log as a CSV spreadsheet.
+Your log is kept in plain JSON files in the app and in your iPhone's own backups. Deleting the app
+deletes it from the phone. In **Settings → Your data** you can export everything as one file and load it back later or on a new
+phone. You can also export the log as a CSV spreadsheet. The [privacy policy](docs/privacy.md) has the details.
 
 ## Get started
 
-You need a Mac with Xcode 26 or later, and an iPhone on iOS 17 or later. The app isn't on the App Store.
+You need a Mac with Xcode 26 or later, and an iPhone on iOS 17 or later. The App Store version is on its way.
 
 1. **Get the code.** Clone or download this repository.
 2. **Set up signing.** Make a file named `Local.xcconfig` beside `Config.xcconfig`. Git ignores it.
@@ -60,12 +61,16 @@ To just try it, skip step 2 and pick a simulator. The simulator has no camera, s
 
 ## Good to know
 
-- Targets start from a 2,000 kcal day and the recommended intakes used in Canada and the United States. Change any of them in Settings.
+- Targets start from a 2,000 kcal day and the recommended intakes used in Canada and the United States. Change any of them in
+  Settings, where the sources are linked.
 - Days already logged keep their numbers when you edit a food or recipe later.
 - Recipe links work on sites that put a standard recipe description in the page and let apps read it. For the rest, paste
   the ingredient list. You check each ingredient before saving.
 - Apple Health gets the last 60 days, then each change as you make it.
 - Nutrition data can be incomplete or wrong, and this app is not medical advice. Check the label when it matters.
+- The project was called Food Log before version 1.1, and the code still uses that name.
+
+See also the [website](https://savastosic3.github.io/offline-calorie-tracker/), [help and support](docs/support.md) and the [terms of use](docs/terms.md).
 
 ## Development
 
@@ -99,4 +104,4 @@ a build on each pull request. Report security problems privately, with **Report 
 ## License
 
 The code is under the [MIT License](LICENSE). The food data and the recipe photos keep their own licenses, above.
-Food Log isn't affiliated with Health Canada, Open Food Facts or Apple. The days in the screenshots are made up.
+Forkstead isn't affiliated with Health Canada, Open Food Facts or Apple. The days in the screenshots are made up.

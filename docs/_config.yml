@@ -1,0 +1,9 @@
+title: Forkstead
+description: An offline calorie tracker for iPhone. Count calories, macros, vitamins and minerals with no account, no ads and no subscription.
+lang: en
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+  - jekyll-relative-links
+logo: /icon.png

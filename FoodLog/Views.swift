@@ -55,6 +55,9 @@ struct TodayView: View {
                             Label("All nutrients", systemImage: "list.bullet.rectangle")
                         }
                     }
+                    if store.data.entries.isEmpty && store.data.targets.isEmpty {   // a new user: 2,000 kcal is only a start
+                        NavigationLink { TargetsView(store: store) } label: { Label("Set your targets", systemImage: "target") }
+                    }
                 }
                 ForEach(Meal.allCases, id: \.self) { meal in
                     let items = store.dayEntries.filter { $0.meal == meal }

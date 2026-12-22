@@ -57,7 +57,7 @@ struct DashboardView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    let name = "Food Log \(r.lowerBound) to \(r.upperBound).csv"
+                    let name = "Forkstead \(r.lowerBound) to \(r.upperBound).csv"
                     ShareLink(item: CSVFile(name: name, entries: s.entries, columns: FoodFile.csvColumns), preview: SharePreview(name)) {
                         Label("Export CSV", systemImage: "square.and.arrow.up")
                     }
