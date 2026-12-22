@@ -27,6 +27,9 @@ It does so only when you ask it to:
 | Search packaged foods | Open Food Facts | Your search words, and the country your iPhone is set to |
 | Import a recipe from a link | That website | A request for the page |
 
+The App Store version also asks Apple whether you've started the free trial or bought the app. Apple's answer stays on your
+iPhone. The developer doesn't get your name, your payment details or anything you've logged.
+
 As with any request on the internet, they can also see your IP address and the app's name and version. Nothing you've logged is
 sent. See [Open Food Facts' privacy policy](https://world.openfoodfacts.org/privacy), or the website's own.
 

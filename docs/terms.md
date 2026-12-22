@@ -19,7 +19,11 @@ notes explain what that means for this app. If the two ever disagree, Apple's ag
   now and then.
 - **No warranty.** The app is provided as is. As far as the law allows, the developer isn't liable for losses from using it,
   such as lost data or decisions based on its numbers. Nothing here limits rights the law gives you.
-- **Purchases and refunds** go through Apple, at [reportaproblem.apple.com](https://reportaproblem.apple.com).
+- **The free trial and the purchase.** The App Store version is free for 7 days, once per Apple Account, with every feature
+  included. After that the app locks until you unlock it with a one-time purchase, at the price shown in the app. It isn't a
+  subscription, and the trial never turns into a charge by itself. While the app is locked, your log stays on your iPhone and you
+  can still export it. The purchase has no end date, and works on every iPhone that uses the same Apple Account.
+- **Payments and refunds** go through Apple, at [reportaproblem.apple.com](https://reportaproblem.apple.com).
 - **The source code** is separate. It is available under the
   [MIT license](https://github.com/SavaStosic3/offline-calorie-tracker/blob/main/LICENSE).
 

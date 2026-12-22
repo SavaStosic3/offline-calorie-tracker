@@ -12,6 +12,15 @@ Issues are public, so please leave out anything personal. For a security problem
 
 **How do I set my calorie goal?** Settings → Daily targets → Calories. Every other nutrient has its own target there too.
 
+**How does the free trial work?** Everything is open for 7 days. Then one payment unlocks the app for life. There's no subscription,
+and you're never charged automatically.
+
+**My trial ended. Is my log gone?** No. It's still on your iPhone and comes back when you unlock the app. You can also tap Export
+everything on the locked screen.
+
+**I already paid, but the app is locked.** Tap Restore purchase, with the same Apple Account you bought it with. For a refund, go to
+[reportaproblem.apple.com](https://reportaproblem.apple.com).
+
 **A barcode isn't found.** Type in the label once. From then on the app knows that barcode, with no connection.
 
 **A product's numbers are wrong.** Correct them in Settings → My foods. Days you already logged keep the numbers they had.

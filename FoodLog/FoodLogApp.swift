@@ -3,14 +3,21 @@ import SwiftUI
 @main
 struct FoodLogApp: App {
     @State private var store = Store()
+    @State private var unlock = Unlock()
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("highlight") private var highlight = Highlight.orange
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            MainView(store: store)
-                .tint(highlight.color)
-                .preferredColorScheme(appearance.scheme)
+            Group {
+                if unlock.open { MainView(store: store).environment(unlock) }
+                else { UnlockView(unlock: unlock, store: store) }
+            }
+            .task { await unlock.watch() }
+            .onChange(of: phase) { if phase == .active { Task { await unlock.refresh() } } }
+            .tint(highlight.color)
+            .preferredColorScheme(appearance.scheme)
         }
     }
 }

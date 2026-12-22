@@ -7,7 +7,7 @@ description: Forkstead counts calories, macros, vitamins and minerals on your iP
 # Forkstead: an offline calorie tracker for iPhone
 
 Forkstead is a food diary that counts calories, macros, vitamins and minerals, and keeps everything on your iPhone. There is no
-account, no subscription, no ads and no tracking. It's coming to the App Store. The
+account, no subscription, no ads and no tracking. It's coming to the App Store, free to try for 7 days. The
 [source code](https://github.com/SavaStosic3/offline-calorie-tracker) is open.
 
 <img src="diary.webp" width="220" alt="A day's calories, macros and meals against their targets"> <img src="recipes.webp" width="220" alt="Recipes with calories and protein per serving"> <img src="groceries.webp" width="220" alt="A grocery list added up from recipes"> <img src="trends.webp" width="220" alt="Trends over 30 days">
@@ -34,7 +34,8 @@ search Open Food Facts or import a recipe link.
 
 ### Is there a subscription?
 
-No. The App Store version will be a single small purchase, with every feature included and no in-app purchases.
+No. The App Store version is free for 7 days with every feature included. After that, one small payment unlocks it for life. Nothing is
+charged unless you choose to unlock it.
 
 ### Does it track vitamins and minerals, or only calories and macros?
 

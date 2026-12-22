@@ -955,3 +955,10 @@ nonisolated enum HealthPlan {
         e.per100.compactMapValues { $0 > 0 ? $0 * e.grams / 100 : nil }
     }
 }
+
+/// Days left in the 7-day trial, a part day counting as one. 0 once it's over.
+func trialDaysLeft(from start: Date, now: Date) -> Int {
+    max(0, Int((start.addingTimeInterval(7 * 86400).timeIntervalSince(now) / 86400).rounded(.up)))
+}
+
+func dayCount(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
