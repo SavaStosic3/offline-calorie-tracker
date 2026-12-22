@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let store: Store
+    @Environment(Unlock.self) private var unlock
     @State private var picking = false
     @State private var loading: LogData?      // read from a file, waiting for a yes
     @State private var notice: String?
@@ -13,6 +14,15 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if Unlock.applies {
+                    NavigationLink { UnlockView(unlock: unlock, store: store) } label: {
+                        LabeledContent {
+                            Text(unlock.owned ? "Unlocked" : "\(dayCount(unlock.daysLeft ?? 0)) left")
+                        } label: {
+                            Label(unlock.owned ? "Forkstead" : "Free trial", systemImage: unlock.owned ? "checkmark.seal" : "clock")
+                        }
+                    }
+                }
                 Section {
                     NavigationLink { TargetsView(store: store) } label: {
                         LabeledContent {

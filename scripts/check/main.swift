@@ -360,4 +360,9 @@ bad = saved; bad.version = 2
 assert(refused(json(bad)), "from a newer app")
 assert(Day.isValid("2028-02-29") && !Day.isValid("2026-02-30") && !Day.isValid("2026-13-01") && !Day.isValid("26-1-1") && !Day.isValid(""))
 
+let began = Date(timeIntervalSince1970: 1_800_000_000)
+func left(_ seconds: Double) -> Int { trialDaysLeft(from: began, now: began.addingTimeInterval(seconds)) }
+assert(left(0) == 7 && left(1) == 7 && left(86400) == 6 && left(7 * 86400 - 1) == 1 && left(7 * 86400) == 0 && left(90 * 86400) == 0)
+assert(dayCount(1) == "1 day" && dayCount(7) == "7 days")
+
 print("logic OK")
