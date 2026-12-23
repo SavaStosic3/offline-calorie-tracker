@@ -24,14 +24,64 @@ enum Highlight: String, CaseIterable {
     }
 }
 
-/// Energy and the three macros keep one colour each, everywhere they appear.
-func hue(_ key: String) -> Color {
-    switch key {
-    case "kcal": .orange
-    case "protein": .green
-    case "carbs": .blue
-    case "fat": .pink
-    default: .teal
+extension EnvironmentValues {
+    /// The theme everything below is drawn in.
+    @Entry var theme = Theme.standard
+}
+
+nonisolated func rgb(_ hex: Int) -> Color {
+    Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
+}
+
+/// Not on the main actor, because iOS asks for the side from any thread.
+nonisolated func sided(light: Int, dark: Int) -> UIColor {
+    UIColor { UIColor(rgb($0.userInterfaceStyle == .dark ? dark : light)) }
+}
+
+/// A theme's colors on whichever side is showing, and what Standard has in their place.
+extension Theme {
+    var page: Color { color(\.page, or: Color(.systemGroupedBackground)) }
+    var card: Color { color(\.card, or: Color(.secondarySystemGroupedBackground)) }
+    var ink: Color { color(\.ink, or: .primary) }
+    var sub: Color { color(\.sub, or: .secondary) }
+    var line: Color { color(\.line, or: Color(.separator)) }
+    var onAccent: Color { color(\.onAccent, or: .white) }
+    func accent(_ highlight: Highlight) -> Color { color(\.accent, or: highlight.color) }
+
+    func color(_ pick: (Palette) -> Int, or system: Color) -> Color {
+        palettes.map { Color(uiColor: sided(light: pick($0.light), dark: pick($0.dark))) } ?? system
+    }
+
+    /// Energy and the three macros keep one colour each, everywhere they appear. `text`: dark enough, or light enough, for words.
+    func hue(_ key: String, text: Bool = false) -> Color {
+        let system: Color = switch key {
+        case "kcal": .orange
+        case "protein": .green
+        case "carbs": .blue
+        case "fat": .pink
+        default: .teal
+        }
+        return color({ text ? $0.text($0.hue(key)) : $0.hue(key) }, or: system)
+    }
+
+    func color(_ meal: Meal) -> Color {
+        switch meal {
+        case .breakfast: color(\.kcal, or: .orange)
+        case .lunch: color(\.carbs, or: .yellow)
+        case .dinner: color(\.fat, or: .indigo)
+        case .snack: color(\.protein, or: .green)
+        }
+    }
+
+    /// The system's own fonts come in more shapes than one.
+    func design(title: Bool) -> Font.Design {
+        self == .clementine || self == .smoothie ? .rounded : self == .fig && title ? .serif : .default
+    }
+
+    /// A widget's text, which doesn't grow with the iPhone's text size. `number`: in the shape Standard has for numbers.
+    func font(_ size: CGFloat, _ weight: Font.Weight, number: Bool = false) -> Font {
+        if let name = font(title: number || weight == .bold) { return .custom(name, fixedSize: size).weight(weight) }
+        return .system(size: size, weight: weight, design: self == .standard && number ? .rounded : design(title: number || weight == .bold))
     }
 }
 
@@ -43,51 +93,6 @@ extension Meal {
         case .dinner: "moon.stars.fill"
         case .snack: "carrot.fill"
         }
-    }
-    var color: Color {
-        switch self {
-        case .breakfast: .orange
-        case .lunch: .yellow
-        case .dinner: .indigo
-        case .snack: .green
-        }
-    }
-}
-
-/// A ring filled to `progress` (past 1 it stays full). The numbers beside it carry the meaning, so screen readers skip it.
-struct Ring: View {
-    let progress: Double
-    let color: Color
-    var width: CGFloat = 10
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(color.opacity(0.18), lineWidth: width)
-            Circle().trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .animation(.snappy, value: progress)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A thick rounded bar filled to `progress`.
-struct Bar: View {
-    let progress: Double
-    let color: Color
-    var height: CGFloat = 8
-
-    var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(color.opacity(0.18))
-                Capsule().fill(color).frame(width: g.size.width * min(max(progress, 0), 1))
-            }
-        }
-        .frame(height: height)
-        .animation(.snappy, value: progress)
-        .accessibilityHidden(true)
     }
 }
 

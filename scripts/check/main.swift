@@ -1,5 +1,5 @@
 // Checks the app's logic on the Mac, with the real nutrient file. From the folder that holds FoodLog.xcodeproj:
-//   swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
+//   swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift FoodLog/Themes.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
 import Foundation
 
 var cal = Calendar(identifier: .gregorian)
@@ -536,7 +536,7 @@ diary.put([eaten("2026-03-01", .lunch, ["kcal": 900]), eaten("2026-03-08", .lunc
 diary.groceries.add("milk"); diary.groceries.add("eggs"); diary.groceries.done = ["item:eggs"]
 var glance = Glance(diary, targets: ["kcal": .goal(2000), "protein": .min(50), "sodium": .max(2300), "iron": .min(18), "fat": .goal(75)], burned: ["2026-03-10": 200, "2026-02-01": 9],
                     nutrients: [.init(key: "kcal", name: "Calories", unit: "kcal"), .init(key: "protein", name: "Protein", unit: "g"), .init(key: "sodium", name: "Sodium", unit: "mg")],
-                    highlight: "teal", today: "2026-03-10")
+                    highlight: "teal", theme: "olive", today: "2026-03-10")
 assert(glance.days.keys.sorted() == ["2026-03-08", "2026-03-09", "2026-03-10", "2026-03-11"], "a week, and what's logged ahead")
 assert(glance.days["2026-03-10"]?.meals == ["breakfast": 600, "lunch": 700] && glance.burned == ["2026-03-10": 200])
 assert(glance.rest("kcal", "2026-03-10") == ("900", "kcal left", false), "2,000 and 200 burned, less 1,300")
@@ -557,5 +557,18 @@ let noon = toronto.date(from: DateComponents(year: 2026, month: 3, day: 7, hour:
 let turns = Meal.changes(after: noon, toronto)
 assert(turns.count == 10 && turns == turns.sorted() && toronto.component(.hour, from: turns[0]) == 14 && turns.last == toronto.date(from: DateComponents(year: 2026, month: 3, day: 9)), "\(turns)")
 assert(Meal.at(turns[4], toronto) == .breakfast && Meal.at(turns[0], toronto) == .snack)
+
+// Themes: every one can be read, by day and by night.
+for theme in Theme.allCases {
+    guard let sides = theme.palettes else { assert(theme == .standard); continue }
+    for (side, p) in [("light", sides.light), ("dark", sides.dark)] {
+        let pairs = [("ink on card", p.ink, p.card, 7), ("ink on page", p.ink, p.page, 7), ("sub on card", p.sub, p.card, 4.5), ("sub on page", p.sub, p.page, 4.5),
+                     ("accent on card", p.accent, p.card, 4.5), ("accent on page", p.accent, p.page, 4.5), ("on accent", p.onAccent, p.accent, 4.5),
+                     ("over on card", p.over, p.card, 4.5), ("white on a switch", 0xFFFFFF, p.track, 2.9)]
+            + [("kcal", p.kcal), ("protein", p.protein), ("carbs", p.carbs), ("fat", p.fat), ("good", p.good)].map { ("\($0) as text", p.text($1), p.card, 4.5) }
+        for (what, a, b, least) in pairs { assert(Palette.contrast(a, b) >= least, "\(theme.name), \(side): \(what) is \(Palette.contrast(a, b))") }
+    }
+    assert(Palette.contrast(theme.cloth!, 0xFFFFFF) >= 4.5, "\(theme.name): white on the widgets' cloth")
+}
 
 print("logic OK")

@@ -9,20 +9,19 @@ struct SettingsView: View {
     @State private var loading: LogData?      // read from a file, waiting for a yes
     @State private var notice: String?
     @AppStorage("appearance") private var appearance = Appearance.system
-    @AppStorage("highlight") private var highlight = Highlight.orange
 
     var body: some View {
         NavigationStack {
-            Form {
+            Fields {
                 if Unlock.applies {
                     Button { showingUnlock = true } label: {
                         LabeledContent {
                             Text(unlock.owned ? "Unlocked" : "\(dayCount(unlock.daysLeft ?? 0)) left")
                         } label: {
-                            Label(unlock.owned ? "Forkstead" : "Free trial", systemImage: unlock.owned ? "checkmark.seal" : "clock").tint(highlight.color)
+                            Label { Text(unlock.owned ? "Forkstead" : "Free trial").foregroundStyle(.ink) } icon: { Image(systemName: unlock.owned ? "checkmark.seal" : "clock") }.tint(.accent)
                         }
                     }
-                    .tint(.primary)
+                    .tint(.ink)
                     .sheet(isPresented: $showingUnlock) { UnlockView(unlock: unlock, store: store) }
                 }
                 Section {
@@ -46,10 +45,9 @@ struct SettingsView: View {
                     Picker("Appearance", selection: $appearance) {
                         ForEach(Appearance.allCases, id: \.self) { Text($0.rawValue.capitalized) }
                     }
-                    .pickerStyle(.segmented)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Highlight color")
-                        HighlightPicker(selection: $highlight)
+                    .segmented()
+                    NavigationLink(value: "theme") {
+                        LabeledContent { Text(Look.shared.theme.name) } label: { Label("Theme", systemImage: "paintpalette") }
                     }
                 }
                 Section {
@@ -93,8 +91,8 @@ struct SettingsView: View {
                     Text("Food data: Canadian Nutrient File 2026, Health Canada (Open Government Licence – Canada); Open Food Facts (Open Database License). Data can be incomplete or wrong. Not medical advice.")
                 }
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .page("Settings")
+            .navigationDestination(for: String.self) { _ in ThemesView() }      // here and not in its row, which is made anew with the theme
             .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { result in
                 notice = nil
                 do {
@@ -139,7 +137,87 @@ struct HealthToggle: View {
         })) {
             Label { Text("Apple Health") } icon: { Image(systemName: "heart.fill").foregroundStyle(.pink) }
         }
+        .toggleStyle(SwitchToggleStyle(tint: .track))
         if let e = Health.shared.error { Text(e).font(.footnote).foregroundStyle(.red) }
+    }
+}
+
+/// The themes to pick from, each as a small diary in its own colors, font and drawings. The page itself shows the one that's chosen.
+struct ThemesView: View {
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)], spacing: 18) {
+                ForEach(Theme.allCases, id: \.self) { t in
+                    let on = t == Look.shared.theme
+                    Button { withAnimation { Look.shared.theme = t } } label: {
+                        VStack(spacing: 8) {
+                            ThemeCard(theme: t)
+                                .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(on ? .accent : .line, lineWidth: on ? 3 : 1) }
+                            HStack(spacing: 5) {
+                                if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(.accent) }
+                                Text(t.name).foregroundStyle(.ink).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .font(.subheadline.weight(on ? .semibold : .regular))
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(t.name).accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(16)
+            if Look.shared.theme == .standard {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Highlight color").font(.subheadline.weight(.medium))
+                    HighlightPicker(selection: Bindable(Look.shared).highlight)
+                }
+                .padding(16).background(Color.card, in: .rect(cornerRadius: 20)).padding([.horizontal, .bottom], 16)
+            }
+        }
+        .background { Color.page.ignoresSafeArea() }
+        .navigationTitle("Theme").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A day in a theme: the ring over three bars, on its page.
+private struct ThemeCard: View {
+    let theme: Theme
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Group {
+                if theme == .smoothie { Glass(progress: 0.72, layers: [("protein", 27), ("carbs", 45), ("fat", 28)]) }
+                else { Ring(progress: 0.72, color: theme.hue("kcal")) }
+            }
+            .frame(width: 58, height: 58)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(1428.formatted()).font(theme.font(17, .bold, number: true)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                ForEach([("protein", 0.9), ("carbs", 0.65), ("fat", 0.5)], id: \.0) { Bar(progress: $1, color: theme.hue($0), height: 5) }
+            }
+        }
+        .frame(minHeight: 66).padding(10).background(theme.card, in: .rect(cornerRadius: 13)).padding(9)
+        .background(theme.page, in: .rect(cornerRadius: 20))
+        .environment(\.theme, theme)
+    }
+}
+
+/// A row of swatches, the chosen one ticked.
+struct HighlightPicker: View {
+    @Binding var selection: Highlight
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Highlight.allCases, id: \.self) { h in
+                Button { selection = h } label: {
+                    Circle().fill(h.color).frame(width: 30, height: 30)
+                        .overlay { if h == selection { Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(.white) } }
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(h.rawValue.capitalized)
+                .accessibilityAddTraits(h == selection ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Highlight color")
     }
 }
 
@@ -166,12 +244,14 @@ struct TargetsView: View {
     @State private var confirmReset = false
 
     var body: some View {
-        Form {
+        Fields {
             Section { PlanLink(store: store) } footer: { Text("Sets your calories, protein, carbs and fat.") }
             Section {
-                Menu("Use recommended intakes") {
+                Menu {
                     Button("For women") { store.setTargets(Target.women) }
                     Button("For men") { store.setTargets(Target.men) }
+                } label: {
+                    Text("Use recommended intakes").foregroundStyle(.accent)
                 }
             } footer: {
                 Text("Sets \(FoodFile.nutrient("fibre").name.lowercased()), vitamins and minerals for adults of 31 to 50. Yours may differ with age, pregnancy or health.")
@@ -210,8 +290,7 @@ struct TargetsView: View {
                 Text("Vitamins, minerals and the women's and men's \(FoodFile.nutrient("fibre").name.lowercased()) targets come from the recommended intakes, protein and carbs from the U.S. daily values, trans fat from the World Health Organization, and the rest from Canada's daily values.")
             }
         }
-        .navigationTitle("Daily targets")
-        .navigationBarTitleDisplayMode(.inline)
+        .page("Daily targets")
     }
 }
 
@@ -230,14 +309,14 @@ struct TargetEditor: View {
 
     var body: some View {
         let n = FoodFile.nutrient(key)
-        Form {
+        Fields {
             Section {
                 Picker("Kind", selection: $kind) {
                     Text("Goal").tag(Target.Kind.goal)
                     Text("At least").tag(Target.Kind.min)
                     Text("At most").tag(Target.Kind.max)
                 }
-                .pickerStyle(.segmented)
+                .segmented()
                 HStack {
                     TextField("Amount", value: $value, format: .number).keyboardType(.decimalPad)
                     Text(n.unit).foregroundStyle(.secondary)
@@ -246,8 +325,7 @@ struct TargetEditor: View {
                 Text("A goal is met within 10% either way.")
             }
         }
-        .navigationTitle(n.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .page(n.name)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
@@ -268,7 +346,7 @@ struct FoodsView: View {
     var body: some View {
         let all = store.foods.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let foods = query.isEmpty ? all : all.filter { fold($0.name + " " + ($0.brand ?? "")).contains(fold(query)) }
-        List {
+        Rows {
             ForEach(foods, id: \.ref) { f in
                 NavigationLink { FoodEditor(store: store, food: f) } label: { FoodRow(name: f.name, brand: f.brand, food: f) }
             }
@@ -283,8 +361,7 @@ struct FoodsView: View {
             }
         }
         .searchable(text: $query, prompt: "Search my foods")
-        .navigationTitle("My foods")
-        .navigationBarTitleDisplayMode(.inline)
+        .page("My foods")
     }
 }
 

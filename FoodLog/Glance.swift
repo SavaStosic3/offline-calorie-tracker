@@ -19,14 +19,15 @@ nonisolated struct Glance: Codable, Equatable, Sendable {
     var groceries: [Item] = []
     var ticked: Set<String> = []               // groceries ticked or unticked in a widget since the app last looked
     var highlight = ""
+    var theme: String?                         // missing in a file from before there were any
 
     init() {}
 
-    init(_ data: LogData, targets: [String: Target], burned: [String: Double], nutrients: [Nutrient], highlight: String, today: String) {
+    init(_ data: LogData, targets: [String: Target], burned: [String: Double], nutrients: [Nutrient], highlight: String, theme: String, today: String) {
         let from = Day.add(-6, to: today)
         self.targets = targets
         self.nutrients = nutrients
-        self.highlight = highlight
+        (self.highlight, self.theme) = (highlight, theme)
         self.burned = burned.filter { $0.key >= from }
         least = data.activePlan?.least
         days = Dictionary(grouping: data.entries.filter { $0.date >= from }, by: \.date).mapValues { es in

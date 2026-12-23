@@ -34,7 +34,7 @@ vitamins and minerals against your own targets. Everything you log stays on your
 - **Widgets.** Today's calories and macros, one-tap logging, your week, any single nutrient, and a grocery list you can tick off,
   on the Home Screen and the Lock Screen.
 - **Apple Health, if you want it.** Writes what you eat, and reads your active calories and weight.
-- **Looks the way you like.** Light, dark or like your iPhone, in one of eight highlight colors. Large text and VoiceOver work too.
+- **Looks the way you like.** Ten themes, from plain iOS in one of eight highlight colors to a smoothie that fills up and a kitchen scale, each light, dark or like your iPhone. The Home Screen widgets follow along. Large text and VoiceOver work too.
 
 ## Privacy
 
@@ -94,7 +94,7 @@ See also the [website](https://savastosic3.github.io/offline-calorie-tracker/), 
 The app is SwiftUI with no outside packages. To check its logic on the Mac:
 
 ```bash
-swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
+swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift FoodLog/Themes.swift scripts/check/main.swift && "$TMPDIR/foodlog-check"
 ```
 
 | File | What's in it |
@@ -107,7 +107,9 @@ swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift Foo
 | `Health.swift` | Reading from and writing to Apple Health |
 | `Unlock.swift`, `Welcome.swift` | The free trial, the one-time purchase and the welcome page, in Release builds only |
 | `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `PlanView.swift`, `SettingsView.swift`, `Style.swift` | The screens |
-| `Shared.swift` | Colors and shapes the app and its widgets both draw with |
+| `Themes.swift` | The themes' colors and fonts |
+| `Shared.swift`, `Drawings.swift` | Colors, rings and bars the app and its widgets both draw with |
+| `Look.swift` | Puts the chosen theme on the app's lists, titles and controls |
 
 Comments that start with `ponytail:` mark a deliberate shortcut and say when to replace it.
 

@@ -14,10 +14,14 @@ nonisolated struct Moment: TimelineEntry {
 extension Moment {
     var day: String { Day.string(date) }
     var meal: Meal { .at(date) }
-    var accent: Color { (Highlight(rawValue: glance.highlight) ?? .orange).color }
+    var theme: Theme { glance.theme.flatMap(Theme.init) ?? .standard }
+    var highlight: Highlight { Highlight(rawValue: glance.highlight) ?? .orange }
+    var accent: Color { theme.accent(highlight) }
+    var over: Color { theme.color(\.over, or: .red) }
+    var card: AnyShapeStyle { theme == .standard ? AnyShapeStyle(.background) : AnyShapeStyle(theme.card) }
 
-    /// The highlight color on a plate: orange a shade deeper, like the cloth.
-    var plate: Color { accent == .orange ? Color(red: 0.95, green: 0.42, blue: 0.06) : accent }
+    /// The ring on a plate. In Standard it's the highlight color, orange a shade deeper, like the cloth.
+    var plate: Color { theme.color(\.kcal, or: highlight == .orange ? Color(red: 0.95, green: 0.42, blue: 0.06) : highlight.color) }
 
     func amount(_ key: String) -> Double? { glance.amount(key, day) }
     func progress(_ key: String) -> Double { glance.progress(key, day) }
@@ -32,14 +36,18 @@ func link(_ path: String) -> URL { URL(string: "forkstead://" + path)! }
 
 // MARK: The table
 
-/// A tablecloth in the app's highlight color, or a nutrient's own.
+/// A tablecloth in the theme's color or Standard's highlight color, or in a nutrient's own.
 struct Cloth: View {
-    let color: Color
+    let m: Moment
+    var key: String? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let color = key.map { m.theme.hue($0) } ?? m.highlight.color
         ZStack {
-            if color == .orange { LinearGradient(colors: [Color(red: 0.96, green: 0.47, blue: 0.09), .brand], startPoint: .top, endPoint: .bottom) }
+            // A color that can be read on a white card can carry white text.
+            if let light = m.theme.palettes?.light { rgb(key.map { light.text(light.hue($0)) } ?? m.theme.cloth!); LinearGradient(colors: [.clear, .black.opacity(0.2)], startPoint: .top, endPoint: .bottom) }
+            else if color == .orange { LinearGradient(colors: [Color(red: 0.96, green: 0.47, blue: 0.09), .brand], startPoint: .top, endPoint: .bottom) }
             else { color; LinearGradient(colors: [.black.opacity(0.16), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom) }
             if scheme == .dark { Color.black.opacity(0.5) }
         }
@@ -53,33 +61,39 @@ struct PlateRing<Middle: View>: View {
     var size: CGFloat
     @ViewBuilder let middle: Middle
     @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let line = size * 0.085
         ZStack {
-            if mode == .fullColor { Dish(size: size) }
-            Group {
-                Circle().stroke(color.opacity(0.2), lineWidth: line)
-                Circle().trim(from: 0, to: min(max(progress, 0), 1)).stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(-90)).widgetAccentable()
+            if mode == .fullColor {
+                Dish(size: size)
+                Ring(progress: progress, color: color, kind: .plate).padding(size * 0.08)
+            } else {
+                Group {
+                    Circle().stroke(color.opacity(0.2), lineWidth: line)
+                    Circle().trim(from: 0, to: min(max(progress, 0), 1)).stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).widgetAccentable()
+                }
+                .padding(size * 0.12)
             }
-            .padding(size * 0.12)
-            middle.frame(width: size * 0.6)
+            middle.frame(width: size * (theme == .citrus ? 0.42 : theme == .standard ? 0.6 : 0.5))
         }
         .frame(width: size, height: size)
     }
 }
 
-/// An empty plate: china by day, slate at night.
+/// An empty plate: china by day, slate at night, or a theme's own.
 struct Dish: View {
     let size: CGFloat
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let dark = scheme == .dark
-        Circle().fill(dark ? Color(red: 0.17, green: 0.16, blue: 0.16) : Color(red: 0.97, green: 0.95, blue: 0.91))
+        Circle().fill(theme.color(\.line, or: dark ? Color(red: 0.17, green: 0.16, blue: 0.16) : Color(red: 0.97, green: 0.95, blue: 0.91)))
             .shadow(color: .black.opacity(0.28), radius: size * 0.06, y: size * 0.04)
-            .overlay { Circle().fill(dark ? Color(red: 0.12, green: 0.11, blue: 0.11) : .white).padding(size * 0.055) }
+            .overlay { Circle().fill(theme.color(\.card, or: dark ? Color(red: 0.12, green: 0.11, blue: 0.11) : .white)).padding(size * 0.055) }
             .frame(width: size, height: size)
     }
 }
@@ -88,13 +102,14 @@ struct Dish: View {
 struct PlateText: View {
     let number: String, words: String, size: CGFloat
     var over = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: -size * 0.01) {
-            Text(number).font(.system(size: size * 0.25, weight: .bold, design: .rounded)).monospacedDigit()
-            Text(words).font(.system(size: max(size * 0.095, 10), weight: .semibold)).foregroundStyle(over ? Color.red : Color.secondary)
+            Text(number).font(theme.font(size * 0.25, .bold, number: true)).monospacedDigit()
+            Text(words).font(theme.font(max(size * 0.095, 10), .semibold)).foregroundStyle(theme == .smoothie ? theme.ink : over ? theme.color(\.over, or: .red) : theme.sub)
         }
-        .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.6)
+        .foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
     }
 }
 
@@ -105,7 +120,7 @@ struct CaloriePlate: View {
 
     var body: some View {
         let r = m.rest("kcal")
-        PlateRing(progress: m.progress("kcal"), color: r.over ? .red : m.plate, size: size) {
+        PlateRing(progress: m.progress("kcal"), color: r.over ? m.over : m.plate, size: size) {
             PlateText(number: r.number ?? "–", words: r.words, size: size, over: r.over)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(m.left("kcal"))
@@ -145,7 +160,7 @@ struct TodaySmall: View {
                                 Spacer(minLength: 2)
                                 Text(m.amount(key).map { number($0.rounded(), "g") } ?? "–").monospacedDigit()
                             }
-                            .font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                            .font(m.theme.font(11, .medium)).lineLimit(1).minimumScaleFactor(0.7)
                             Line(progress: m.progress(key), color: .white, height: 4)
                         }
                         .accessibilityElement(children: .ignore)
@@ -185,13 +200,13 @@ struct MacroBar: View {
         let n = m.nutrient(key), t = m.glance.target(key, m.day)
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(n.name).font(.system(size: 13, weight: .semibold))
+                Text(n.name).font(m.theme.font(13, .semibold))
                 Spacer(minLength: 4)
-                Text(m.amount(key).map { number($0.rounded(), "g") } ?? "–").font(.system(size: 15, weight: .bold, design: .rounded))
-                Text(t.map { "/ " + format($0.value, "g") } ?? "g").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Text(m.amount(key).map { number($0.rounded(), "g") } ?? "–").font(m.theme.font(15, .bold, number: true))
+                Text(t.map { "/ " + format($0.value, "g") } ?? "g").font(m.theme.font(11, .medium)).foregroundStyle(.secondary)
             }
             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Line(progress: m.progress(key), color: hue(key))
+            Line(progress: m.progress(key), color: m.theme.hue(key))
         }
         .accessibilityElement(children: .combine)
     }
@@ -199,7 +214,7 @@ struct MacroBar: View {
 
 /// The left of the medium widget, and the top of the large one, is cloth; the rest is a card lying on it.
 struct Table: View {
-    let color: Color
+    let m: Moment
     let edge: Edge
     let part: CGFloat
     @Environment(\.colorScheme) private var scheme
@@ -207,9 +222,9 @@ struct Table: View {
     var body: some View {
         GeometryReader { g in
             let side = edge == .leading
-            Cloth(color: color)
+            Cloth(m: m)
             UnevenRoundedRectangle(topLeadingRadius: 24, bottomLeadingRadius: side ? 24 : 0, topTrailingRadius: side ? 0 : 24, style: .continuous)
-                .fill(scheme == .dark ? Color(red: 0.11, green: 0.11, blue: 0.12) : .white)
+                .fill(m.theme.color(\.card, or: scheme == .dark ? Color(red: 0.11, green: 0.11, blue: 0.12) : .white))
                 .padding(side ? .leading : .top, (side ? g.size.width : g.size.height) * part)
         }
     }
@@ -230,7 +245,7 @@ struct TodayMedium: View {
                     Spacer(minLength: 6)
                     MacroBar(m: m, key: "fat")
                 }
-                .padding(.horizontal, 18).padding(.vertical, 22)
+                .foregroundStyle(m.theme.ink, m.theme.sub).padding(.horizontal, 18).padding(.vertical, 22)
             }
             .frame(maxHeight: .infinity)
         }
@@ -249,9 +264,9 @@ struct TodayLarge: View {
                 HStack(spacing: 0) {
                     Setting(size: plate) { CaloriePlate(m: m, size: plate) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(m.date, format: .dateTime.weekday(.wide)).font(.system(size: 19, weight: .bold))
-                        Text("\(format(m.amount("kcal") ?? 0, "kcal")) eaten").font(.system(size: 14, weight: .medium))
-                        if let b = m.glance.burned[m.day], b >= 1 { Label("\(format(b, "kcal")) active", systemImage: "figure.run").font(.system(size: 12, weight: .medium)) }
+                        Text(m.date, format: .dateTime.weekday(.wide)).font(m.theme.font(19, .bold))
+                        Text("\(format(m.amount("kcal") ?? 0, "kcal")) eaten").font(m.theme.font(14, .medium))
+                        if let b = m.glance.burned[m.day], b >= 1 { Label("\(format(b, "kcal")) active", systemImage: "figure.run").font(m.theme.font(12, .medium)) }
                         Streak(m: m).padding(.top, 2)
                     }
                     .foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
@@ -267,7 +282,7 @@ struct TodayLarge: View {
                         row(meal).frame(maxHeight: .infinity)
                     }
                 }
-                .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 8)
+                .foregroundStyle(m.theme.ink, m.theme.sub).padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 8)
             }
         }
         .widgetURL(link("today"))
@@ -275,13 +290,13 @@ struct TodayLarge: View {
 
     private func macro(_ key: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(m.nutrient(key).name).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+            Text(m.nutrient(key).name).font(m.theme.font(12, .semibold)).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(m.amount(key).map { number($0.rounded(), "g") } ?? "–").font(.system(size: 18, weight: .bold, design: .rounded))
-                Text(m.glance.target(key, m.day).map { "/ " + format($0.value, "g") } ?? "g").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Text(m.amount(key).map { number($0.rounded(), "g") } ?? "–").font(m.theme.font(18, .bold, number: true))
+                Text(m.glance.target(key, m.day).map { "/ " + format($0.value, "g") } ?? "g").font(m.theme.font(11, .medium)).foregroundStyle(.secondary)
             }
             .monospacedDigit()
-            Line(progress: m.progress(key), color: hue(key), height: 6)
+            Line(progress: m.progress(key), color: m.theme.hue(key), height: 6)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)
@@ -291,10 +306,10 @@ struct TodayLarge: View {
         let kcal = m.glance.days[m.day]?.meals[meal.rawValue]
         return Link(destination: link("add/search/\(meal.rawValue)")) {
             HStack(spacing: 10) {
-                Image(systemName: meal.icon).font(.system(size: 14)).foregroundStyle(meal.color).frame(width: 22)
-                Text(meal.title).font(.system(size: 14, weight: .medium))
+                Image(systemName: meal.icon).font(.system(size: 14)).foregroundStyle(m.theme.color(meal)).frame(width: 22)
+                Text(meal.title).font(m.theme.font(14, .medium))
                 Spacer()
-                if let kcal { Text(format(kcal, "kcal")).font(.system(size: 14, weight: .semibold)).monospacedDigit() }
+                if let kcal { Text(format(kcal, "kcal")).font(m.theme.font(14, .semibold)).monospacedDigit() }
                 Image(systemName: "plus.circle.fill").font(.system(size: 18)).symbolRenderingMode(.hierarchical).foregroundStyle(m.accent).widgetAccentable()
             }
             .contentShape(.rect)
@@ -310,7 +325,7 @@ struct Streak: View {
 
     var body: some View {
         let n = m.glance.streak(m.day)
-        if n > 1 { Label("\(n) days in a row", systemImage: "flame.fill").font(.system(size: 12, weight: .semibold)) }
+        if n > 1 { Label("\(n) days in a row", systemImage: "flame.fill").font(m.theme.font(12, .semibold)) }
     }
 }
 
@@ -326,8 +341,8 @@ struct LogSmall: View {
                     LogPlate(icon: "plus", color: m.plate, size: g.size.height * 0.62)
                 }
                 Spacer(minLength: 0)
-                Text("Add \(m.meal.title.lowercased())").font(.system(size: 15, weight: .bold))
-                Text(m.left("kcal")).font(.system(size: 12, weight: .medium)).opacity(0.85).monospacedDigit()
+                Text("Add \(m.meal.title.lowercased())").font(m.theme.font(15, .bold))
+                Text(m.left("kcal")).font(m.theme.font(12, .medium)).opacity(0.85).monospacedDigit()
             }
             .lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white)
             .frame(maxWidth: .infinity)
@@ -360,9 +375,9 @@ struct LogMedium: View {
         GeometryReader { g in
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Label("Add \(m.meal.title.lowercased())", systemImage: m.meal.icon).font(.system(size: 16, weight: .bold))
+                    Label("Add \(m.meal.title.lowercased())", systemImage: m.meal.icon).font(m.theme.font(16, .bold))
                     Spacer()
-                    Text(m.left("kcal")).font(.system(size: 13, weight: .medium)).opacity(0.85).monospacedDigit()
+                    Text(m.left("kcal")).font(m.theme.font(13, .medium)).opacity(0.85).monospacedDigit()
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
@@ -370,7 +385,7 @@ struct LogMedium: View {
                         Link(destination: link("add/\(start)/\(m.meal.rawValue)")) {
                             VStack(spacing: 7) {
                                 LogPlate(icon: icon, color: m.plate, size: g.size.height * 0.56)
-                                Text(title).font(.system(size: 12, weight: .semibold))
+                                Text(title).font(m.theme.font(12, .semibold))
                             }
                             .frame(maxWidth: .infinity).contentShape(.rect)
                         }
@@ -395,13 +410,13 @@ struct WeekView: View {
         let eaten = past.compactMap { m.glance.days[$0]?.amounts["kcal"] }
         let hits = past.filter { d in m.glance.days[d]?.amounts["kcal"].flatMap { m.glance.target("kcal", d)?.status($0) } == .on }.count
         let words = VStack(alignment: .leading, spacing: 2) {
-            Text("This week").font(.system(size: 14, weight: .bold))
+            Text("This week").font(m.theme.font(14, .bold))
             Text(eaten.isEmpty ? "–" : number(eaten.reduce(0, +) / Double(eaten.count), "kcal"))
-                .font(.system(size: wide ? 32 : 26, weight: .bold, design: .rounded)).monospacedDigit()
-            Text(wide ? "kcal on an average day" : "kcal a day").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                .font(m.theme.font(wide ? 32 : 26, .bold, number: true)).monospacedDigit()
+            Text(wide ? "kcal on an average day" : "kcal a day").font(m.theme.font(12, .medium)).foregroundStyle(.secondary)
             if wide {
                 Spacer(minLength: 0)
-                if !eaten.isEmpty { Label("\(hits) of \(eaten.count) on target", systemImage: "checkmark.circle.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary) }
+                if !eaten.isEmpty { Label("\(hits) of \(eaten.count) on target", systemImage: "checkmark.circle.fill").font(m.theme.font(12, .semibold)).foregroundStyle(.secondary) }
                 Streak(m: m).foregroundStyle(.secondary)
             }
         }
@@ -410,6 +425,7 @@ struct WeekView: View {
             if wide { HStack(alignment: .top, spacing: 18) { words; bars(days) } }
             else { VStack(alignment: .leading, spacing: 8) { words; bars(days) } }
         }
+        .foregroundStyle(m.theme.ink, m.theme.sub)
         .padding(16)
         .widgetURL(link("trends"))
     }
@@ -425,7 +441,7 @@ struct WeekView: View {
                         let kcal = m.glance.days[d]?.amounts["kcal"] ?? 0
                         let status = m.glance.target("kcal", d)?.status(kcal) ?? .on
                         RoundedRectangle(cornerRadius: wide ? 6 : 4, style: .continuous)
-                            .fill(kcal == 0 ? AnyShapeStyle(.primary.opacity(0.1)) : status == .over ? AnyShapeStyle(.red) : AnyShapeStyle(hue("kcal").opacity(status == .on ? 1 : 0.45)))
+                            .fill(kcal == 0 ? AnyShapeStyle(.primary.opacity(0.1)) : status == .over ? AnyShapeStyle(m.over) : AnyShapeStyle(m.theme.hue("kcal").opacity(status == .on ? 1 : 0.45)))
                             .frame(maxWidth: .infinity).frame(height: max(g.size.height * kcal / top, 5)).widgetAccentable()
                             .accessibilityElement().accessibilityLabel(Day.date(d).formatted(.dateTime.weekday(.wide)))
                             .accessibilityValue(kcal == 0 ? "nothing logged" : format(kcal, "kcal"))
@@ -437,7 +453,7 @@ struct WeekView: View {
             }
             HStack(spacing: wide ? 9 : 6) {
                 ForEach(days, id: \.self) { d in
-                    Text(Day.date(d), format: .dateTime.weekday(.narrow)).font(.system(size: 11, weight: d == m.day ? .heavy : .medium))
+                    Text(Day.date(d), format: .dateTime.weekday(.narrow)).font(m.theme.font(11, d == m.day ? .heavy : .medium))
                         .foregroundStyle(d == m.day ? .primary : .secondary).frame(maxWidth: .infinity)
                 }
             }
@@ -457,12 +473,12 @@ struct NutrientSmall: View {
         GeometryReader { g in
             let size = g.size.height * 0.68
             VStack(spacing: 0) {
-                PlateRing(progress: m.progress(key), color: r.over ? .red : hue(key), size: size) {
+                PlateRing(progress: m.progress(key), color: r.over ? m.over : m.theme.hue(key), size: size) {
                     PlateText(number: m.amount(key).map { number(n.unit == "g" ? $0.rounded() : $0, n.unit) } ?? "–", words: n.unit, size: size)
                 }
                 Spacer(minLength: 0)
-                Text(n.name).font(.system(size: 15, weight: .bold))
-                Text(m.left(key)).font(.system(size: 12, weight: .medium)).opacity(0.85).monospacedDigit()
+                Text(n.name).font(m.theme.font(15, .bold))
+                Text(m.left(key)).font(m.theme.font(12, .medium)).opacity(0.85).monospacedDigit()
             }
             .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
         }
@@ -499,14 +515,14 @@ struct GroceriesList: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "cart.fill").font(.system(size: 13)).foregroundStyle(m.accent).widgetAccentable()
-                Text("Groceries").font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Groceries").font(m.theme.font(15, .bold)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
-                if left > 0 { Text(left.formatted()).font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.secondary) }
+                if left > 0 { Text(left.formatted()).font(m.theme.font(15, .bold, number: true)).foregroundStyle(.secondary) }
             }
             if left == 0 {
                 VStack(spacing: 6) {
                     Image(systemName: list.isEmpty ? "cart" : "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(m.accent)
-                    Text(list.isEmpty ? "Nothing to buy" : "All done").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                    Text(list.isEmpty ? "Nothing to buy" : "All done").font(m.theme.font(13, .medium)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -524,6 +540,7 @@ struct GroceriesList: View {
                 .padding(.top, 6)
             }
         }
+        .foregroundStyle(m.theme.ink, m.theme.sub)
         .padding(16)
         .widgetURL(link("groceries"))
     }
@@ -532,7 +549,7 @@ struct GroceriesList: View {
         Button(intent: Tick(i.id)) {
             HStack(spacing: 8) {
                 Image(systemName: i.done ? "checkmark.circle.fill" : "circle").font(.system(size: 17)).foregroundStyle(i.done ? AnyShapeStyle(m.accent) : AnyShapeStyle(.tertiary))
-                Text(i.name).font(.system(size: 14, weight: .medium)).strikethrough(i.done).foregroundStyle(i.done ? .secondary : .primary)
+                Text(i.name).font(m.theme.font(14, .medium)).strikethrough(i.done).foregroundStyle(i.done ? .secondary : .primary)
                 Spacer(minLength: 0)
                 if family == .systemLarge { Text(i.amount).font(.system(size: 13)).foregroundStyle(.secondary).monospacedDigit() }
             }
@@ -638,6 +655,13 @@ nonisolated extension Glance {
                        ("Rolled oats", "180 g"), ("Spinach", "300 g"), ("Sweet potatoes", "1.2 kg")].map { Item(id: $0, name: $0, amount: $1, done: false) }
         return g
     }()
+
+    /// In the theme the app has.
+    func dressed(like mine: Glance?) -> Glance {
+        var g = self
+        if let mine { (g.highlight, g.theme) = (mine.highlight, mine.theme) }
+        return g
+    }
 
     /// Before the app has been opened: the starting targets, and nothing eaten.
     var emptied: Glance {

@@ -15,7 +15,7 @@ struct ForksteadWidgets: WidgetBundle {
 
 /// The app saves what widgets show each time it's opened or left. In between, the meal and the day still turn on time.
 nonisolated struct Provider: TimelineProvider {
-    static func now(_ preview: Bool) -> Moment { Moment(date: .now, glance: preview ? .sample : Glance.load() ?? Glance.sample.emptied) }
+    static func now(_ preview: Bool) -> Moment { Moment(date: .now, glance: preview ? .sample.dressed(like: Glance.load()) : Glance.load() ?? Glance.sample.emptied) }
 
     static func timeline() -> Timeline<Moment> {
         let first = now(false)
@@ -29,7 +29,7 @@ nonisolated struct Provider: TimelineProvider {
 
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Today", provider: Provider()) { TodayView(m: $0) }
+        StaticConfiguration(kind: "Today", provider: Provider()) { TodayView(m: $0).environment(\.theme, $0.theme) }
             .configurationDisplayName("Today")
             .description("Calories left, and your protein, carbs and fat.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
@@ -43,19 +43,19 @@ private struct TodayView: View {
 
     var body: some View {
         switch family {
-        case .systemMedium: TodayMedium(m: m).containerBackground(for: .widget) { Table(color: m.accent, edge: .leading, part: TodayMedium.part) }
-        case .systemLarge: TodayLarge(m: m).containerBackground(for: .widget) { Table(color: m.accent, edge: .top, part: TodayLarge.part) }
+        case .systemMedium: TodayMedium(m: m).containerBackground(for: .widget) { Table(m: m, edge: .leading, part: TodayMedium.part) }
+        case .systemLarge: TodayLarge(m: m).containerBackground(for: .widget) { Table(m: m, edge: .top, part: TodayLarge.part) }
         case .accessoryCircular: LockRing(m: m, key: "kcal").containerBackground(.clear, for: .widget)
         case .accessoryRectangular: LockToday(m: m).containerBackground(.clear, for: .widget)
         case .accessoryInline: Label(m.left("kcal"), systemImage: "fork.knife").containerBackground(.clear, for: .widget).widgetURL(link("today"))
-        default: TodaySmall(m: m).containerBackground(for: .widget) { Cloth(color: m.accent) }
+        default: TodaySmall(m: m).containerBackground(for: .widget) { Cloth(m: m) }
         }
     }
 }
 
 struct LogWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Log", provider: Provider()) { LogView(m: $0) }
+        StaticConfiguration(kind: "Log", provider: Provider()) { LogView(m: $0).environment(\.theme, $0.theme) }
             .configurationDisplayName("Log food")
             .description("Search, scan or quick-add, straight into the meal it's time for.")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
@@ -70,15 +70,15 @@ private struct LogView: View {
     var body: some View {
         switch family {
         case .accessoryCircular: LockScan().containerBackground(.clear, for: .widget)
-        case .systemMedium: LogMedium(m: m).containerBackground(for: .widget) { Cloth(color: m.accent) }
-        default: LogSmall(m: m).containerBackground(for: .widget) { Cloth(color: m.accent) }
+        case .systemMedium: LogMedium(m: m).containerBackground(for: .widget) { Cloth(m: m) }
+        default: LogSmall(m: m).containerBackground(for: .widget) { Cloth(m: m) }
         }
     }
 }
 
 struct WeekWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Week", provider: Provider()) { WeekFamily(m: $0) }
+        StaticConfiguration(kind: "Week", provider: Provider()) { WeekFamily(m: $0).environment(\.theme, $0.theme) }
             .configurationDisplayName("This week")
             .description("The last 7 days of calories against your goal.")
             .supportedFamilies([.systemSmall, .systemMedium])
@@ -89,12 +89,12 @@ struct WeekWidget: Widget {
 private struct WeekFamily: View {
     let m: Moment
     @Environment(\.widgetFamily) private var family
-    var body: some View { WeekView(m: m, wide: family == .systemMedium).containerBackground(.background, for: .widget) }
+    var body: some View { WeekView(m: m, wide: family == .systemMedium).containerBackground(m.card, for: .widget) }
 }
 
 struct GroceriesWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Groceries", provider: Provider()) { GroceriesFamily(m: $0) }
+        StaticConfiguration(kind: "Groceries", provider: Provider()) { GroceriesFamily(m: $0).environment(\.theme, $0.theme) }
             .configurationDisplayName("Groceries")
             .description("What's left to buy. Tap an item to tick it off.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
@@ -108,7 +108,7 @@ private struct GroceriesFamily: View {
 
     var body: some View {
         if family == .accessoryRectangular { LockGroceries(m: m).containerBackground(.clear, for: .widget) }
-        else { GroceriesList(m: m, family: family).containerBackground(.background, for: .widget) }
+        else { GroceriesList(m: m, family: family).containerBackground(m.card, for: .widget) }
     }
 }
 
@@ -139,7 +139,7 @@ nonisolated struct NutrientProvider: AppIntentTimelineProvider {
 
 struct NutrientWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "Nutrient", intent: NutrientChoice.self, provider: NutrientProvider()) { NutrientView(m: $0.m, key: $0.key) }
+        AppIntentConfiguration(kind: "Nutrient", intent: NutrientChoice.self, provider: NutrientProvider()) { NutrientView(m: $0.m, key: $0.key).environment(\.theme, $0.m.theme) }
             .configurationDisplayName("One nutrient")
             .description("Protein, fibre, sodium, iron or any other you track. Touch and hold it to choose.")
             .supportedFamilies([.systemSmall, .accessoryCircular])
@@ -154,6 +154,6 @@ private struct NutrientView: View {
 
     var body: some View {
         if family == .accessoryCircular { LockRing(m: m, key: key).containerBackground(.clear, for: .widget) }
-        else { NutrientSmall(m: m, key: key).containerBackground(for: .widget) { Cloth(color: hue(key)) } }
+        else { NutrientSmall(m: m, key: key).containerBackground(for: .widget) { Cloth(m: m, key: key) } }
     }
 }

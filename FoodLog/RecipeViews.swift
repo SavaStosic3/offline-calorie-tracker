@@ -33,12 +33,11 @@ struct RecipesView: View {
     @State private var problem: String?
     @State private var draft: Draft?
     @FocusState private var pasting: Bool
-    @AppStorage("highlight") private var highlight = Highlight.orange
 
     var body: some View {
         NavigationStack {
-            List {
-                NavigationLink { RecipeView(store: store, recipe: nil) } label: { Label("New recipe", systemImage: "plus") }
+            Rows {
+                NavigationLink(value: "new") { Label("New recipe", systemImage: "plus") }
                 Section {
                     TextField("Paste a recipe link or its ingredient list", text: $paste, axis: .vertical)
                         .lineLimit(1...8).textInputAutocapitalization(.never).autocorrectionDisabled().focused($pasting)
@@ -57,17 +56,16 @@ struct RecipesView: View {
                     if let rs = groups[c] {
                         Section {
                             ForEach(rs.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { r in
-                                NavigationLink { RecipeView(store: store, recipe: r) } label: {
+                                NavigationLink(value: r) {
                                     HStack(alignment: .top) {
                                         RecipeCard(recipe: r)
                                         Spacer()
                                         let on = store.groceries.recipes[r.id] != nil
                                         Button { store.editGroceries { $0.recipes[r.id] = on ? nil : 1 } } label: {
-                                            Image(systemName: on ? "cart.fill" : "cart.badge.plus").font(.title3)
+                                            Image(systemName: on ? "cart.fill" : "cart.badge.plus").font(.title3).foregroundStyle(on ? .accent : .sub)
                                                 .frame(width: 44, height: 44)
                                         }
                                         .buttonStyle(.borderless)
-                                        .tint(on ? highlight.color : .secondary)
                                     }
                                 }
                                 // VoiceOver reads the row as one button, so the cart is an action on it.
@@ -76,7 +74,7 @@ struct RecipesView: View {
                                 }
                             }
                         } header: {
-                            Text(c?.title ?? "Other").font(.headline).foregroundStyle(Color.primary).textCase(nil)
+                            Text(c?.title ?? "Other").font(.headline).foregroundStyle(.ink).textCase(nil)
                         }
                     }
                 }
@@ -91,9 +89,11 @@ struct RecipesView: View {
                     }
                 }
             }
-            .navigationTitle("Recipes")
-            .navigationBarTitleDisplayMode(.inline)
+            .page("Recipes")
             .navigationDestination(item: $draft) { RecipeView(store: store, recipe: nil, draft: $0) }
+            // Not in their rows: another theme makes those anew, and an open recipe may hold unsaved changes.
+            .navigationDestination(for: Recipe.self) { RecipeView(store: store, recipe: $0) }
+            .navigationDestination(for: String.self) { _ in RecipeView(store: store, recipe: nil) }
         }
     }
 
@@ -167,7 +167,7 @@ struct RecipeView: View {
     @State private var confirmDiscard = false
     @State private var logging = false
     @State private var logged = false
-    private let original: Recipe?                // as opened, to tell whether anything changed; nil for an import
+    @State private var original: Recipe?         // as opened, to tell whether anything changed; nil for an import
 
     /// What the add sheet is for: a new ingredient, another food for ingredient i, or line i of `check`.
     private enum Target { case add, swap(Int), check(Int) }
@@ -177,7 +177,7 @@ struct RecipeView: View {
         self.store = store
         isNew = recipe == nil
         let r = draft?.recipe ?? recipe ?? Recipe(id: UUID().uuidString, name: "", servings: 4)
-        original = draft == nil ? r : nil
+        _original = State(initialValue: draft == nil ? r : nil)
         _r = State(initialValue: r)
         _steps = State(initialValue: r.steps?.joined(separator: "\n\n") ?? "")
         _tags = State(initialValue: r.tags?.joined(separator: ", ") ?? "")
@@ -188,7 +188,7 @@ struct RecipeView: View {
         let food = r.food
         let serving = food.measures.first?.grams ?? 0
         let image = r.image ?? original?.stock     // a starter's photo survives a new name
-        Form {
+        Fields {
             if !isNew {
                 Section {
                     Button { logging = true } label: {
@@ -220,12 +220,12 @@ struct RecipeView: View {
                 TextField("Name", text: $r.name)
                 LabeledContent("Servings") {
                     TextField("Servings", value: $r.servings, format: .number)
-                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).foregroundStyle(.ink)
                 }
                 LabeledContent("Cooked weight") {
                     HStack {
                         TextField("optional", value: $r.cookedGrams, format: .number)
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).foregroundStyle(.ink)
                         Text("g").foregroundStyle(.secondary)
                     }
                 }
@@ -237,10 +237,10 @@ struct RecipeView: View {
                 Picker("Category", selection: $r.category) {
                     Text("None").tag(Meal?.none)
                     ForEach(Meal.allCases, id: \.self) { Text($0.title).tag(Meal?.some($0)) }
-                }
-                LabeledContent("Serving") { TextField("e.g. 2 muffins", text: text(\.serving)).multilineTextAlignment(.trailing) }
-                LabeledContent("Time") { TextField("e.g. 25 min", text: text(\.time)).multilineTextAlignment(.trailing) }
-                LabeledContent("Tags") { TextField("separated by commas", text: $tags).multilineTextAlignment(.trailing) }
+                }.menu()
+                LabeledContent("Serving") { TextField("e.g. 2 muffins", text: text(\.serving)).multilineTextAlignment(.trailing).foregroundStyle(.ink) }
+                LabeledContent("Time") { TextField("e.g. 25 min", text: text(\.time)).multilineTextAlignment(.trailing).foregroundStyle(.ink) }
+                LabeledContent("Tags") { TextField("separated by commas", text: $tags).multilineTextAlignment(.trailing).foregroundStyle(.ink) }
             }
 
             if !check.isEmpty {
@@ -253,7 +253,7 @@ struct RecipeView: View {
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        .tint(.primary)
+                        .tint(.ink)
                     }
                     .onDelete { check.remove(atOffsets: $0) }
                 } header: {
@@ -267,7 +267,7 @@ struct RecipeView: View {
                 ForEach(r.ingredients.indices, id: \.self) { i in
                     let g = r.ingredients[i]
                     VStack(alignment: .leading, spacing: 4) {
-                        Button { choosing = Choice(target: .swap(i)) } label: { Text(g.name).multilineTextAlignment(.leading) }
+                        Button { choosing = Choice(target: .swap(i)) } label: { Text(g.name).multilineTextAlignment(.leading).foregroundStyle(.accent) }
                             .buttonStyle(.borderless)
                         if let note = g.note { Text(note).font(.caption).foregroundStyle(.secondary) }
                         HStack {
@@ -353,8 +353,7 @@ struct RecipeView: View {
                 }
             }
         }
-        .navigationTitle(isNew ? "New recipe" : "Recipe")
-        .navigationBarTitleDisplayMode(.inline)
+        .page(isNew ? "New recipe" : "Recipe")
         .navigationBarBackButtonHidden(changed)
         .toolbar {
             if changed {
