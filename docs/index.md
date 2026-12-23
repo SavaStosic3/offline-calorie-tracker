@@ -27,6 +27,7 @@ account, no subscription, no ads and no tracking. It's coming to the App Store, 
 - **Handles recipes:** build your own, import one from a link, or start with the 16 included. A grocery list adds up their ingredients.
 - **Shows trends:** averages, days on target and top food sources, over any dates.
 - **Connects to Apple Health** if you turn it on.
+- **Looks the way you like:** ten themes, from plain iOS to a smoothie that fills up as you eat, each light or dark. The widgets match.
 
 ## Questions and answers
 
