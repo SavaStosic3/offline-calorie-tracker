@@ -54,7 +54,7 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Rows {
                 if let error = store.error { Text(error).foregroundStyle(.red) }
                 let totals = Totals(store.dayEntries)
                 let empty = store.dayEntries.isEmpty
@@ -77,12 +77,11 @@ struct TodayView: View {
                             Button { editing = e } label: {
                                 EntryRow(entry: e, source: store.food(again: e).source)
                             }
-                            .tint(.primary)
+                            .tint(.ink)
                         }
                         .onDelete { $0.map { items[$0] }.forEach(store.delete) }
                         if items.isEmpty {
-                            Button { add(.search, to: meal) } label: { Label("Add food", systemImage: "plus") }
-                                .foregroundStyle(.secondary)
+                            Button { add(.search, to: meal) } label: { Label("Add food", systemImage: "plus").foregroundStyle(.sub) }
                             let before = Day.add(-1, to: store.day)
                             let last = store.recent.filter { $0.date == before && $0.meal == meal }
                             if !last.isEmpty {
@@ -93,8 +92,8 @@ struct TodayView: View {
                                         Label("Same as " + (["Today", "Yesterday"].contains(title(before)) ? title(before).lowercased() : "the day before"),
                                               systemImage: "arrow.counterclockwise")
                                     }
+                                    .foregroundStyle(.sub)
                                 }
-                                .foregroundStyle(.secondary)
                             }
                         }
                     } header: {
@@ -104,7 +103,7 @@ struct TodayView: View {
             }
             .contentMargins(.bottom, 80, for: .scrollContent)   // room for the add button
             .overlay(alignment: .bottomTrailing) { addButton }
-            .navigationBarTitleDisplayMode(.inline)
+            .paper().navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { dayBar }
                 if store.day != Day.string(.now) {
@@ -136,11 +135,11 @@ struct TodayView: View {
 
     private func header(_ meal: Meal, _ items: [Entry]) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: meal.icon).foregroundStyle(meal.color).frame(width: 22).accessibilityHidden(true)
-            Text(meal.title).font(.headline).foregroundStyle(Color.primary)
+            Image(systemName: meal.icon).foregroundStyle(Look.shared.theme.color(meal)).frame(width: 22).accessibilityHidden(true)
+            Text(meal.title).font(.headline).foregroundStyle(.ink)
             Spacer()
             if !items.isEmpty {
-                Text(format(Totals(items).kcal, "kcal")).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Color.primary)
+                Text(format(Totals(items).kcal, "kcal")).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(.ink)
                 copyMenu(items, meal, meal.title.lowercased()).font(.title3)
             }
             Button { add(.search, to: meal) } label: { Image(systemName: "plus.circle.fill").font(.title3) }
@@ -163,7 +162,7 @@ struct TodayView: View {
                 Label("Copy \(what) to another day…", systemImage: "calendar")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis.circle").foregroundStyle(.accent)
         }
         .accessibilityLabel("Copy \(what)")
     }
@@ -176,12 +175,12 @@ struct TodayView: View {
             Button { calendar = true } label: {
                 HStack(spacing: 4) { Text(title(store.day)).font(.headline); Image(systemName: "chevron.down").font(.caption2.bold()) }
             }
-            .tint(.primary)
+            .tint(.ink)
             .popover(isPresented: $calendar) {
                 DatePicker("Day", selection: Binding(get: { Day.date(store.day) },
                                                      set: { store.day = Day.string($0); calendar = false }),
                            displayedComponents: .date)
-                    .datePickerStyle(.graphical).labelsHidden().padding().frame(width: 340)
+                    .datePickerStyle(.graphical).tint(.track).labelsHidden().padding().frame(width: 340)
                     .presentationCompactAdaptation(.popover)
             }
             Button { store.day = Day.add(1, to: store.day) } label: { Image(systemName: "chevron.right") }
@@ -195,9 +194,9 @@ struct TodayView: View {
             Button { add(.scan, to: nil) } label: { Label("Scan a barcode", systemImage: "barcode.viewfinder") }
             Button { add(.quick, to: nil) } label: { Label("Quick add calories", systemImage: "bolt") }
         } label: {
-            Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.white)
+            Image(systemName: "plus").font(.system(.title2, weight: .semibold)).foregroundStyle(.onAccent)
                 .frame(width: 58, height: 58)
-                .background(Circle().fill(Color.accentColor).shadow(color: .black.opacity(0.25), radius: 6, y: 3))
+                .background(Circle().fill(Color.accent).shadow(color: .black.opacity(0.25), radius: 6, y: 3))
         }
         .accessibilityLabel("Add food")
         .padding(20)
@@ -237,9 +236,9 @@ struct CopySheet: View {
     var body: some View {
         let n = request.entries.count
         NavigationStack {
-            Form {
+            Fields {
                 Section {
-                    DatePicker("Day", selection: $date, displayedComponents: .date).datePickerStyle(.graphical)
+                    DatePicker("Day", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).tint(.track)
                 } footer: {
                     Text("\(n) \(n == 1 ? "food" : "foods") · \(format(Totals(request.entries).kcal, "kcal")). Copies use each food's current numbers.")
                 }
@@ -249,8 +248,7 @@ struct CopySheet: View {
                     }
                 }
             }
-            .navigationTitle(request.meal.map { "Copy \($0.title.lowercased())" } ?? "Copy day")
-            .navigationBarTitleDisplayMode(.inline)
+            .page(request.meal.map { "Copy \($0.title.lowercased())" } ?? "Copy day")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

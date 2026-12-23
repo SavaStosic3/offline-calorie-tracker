@@ -13,13 +13,13 @@ struct GroceriesView: View {
         let lines = GroceryList.lines(g, store.recipes)
         let picked = g.recipes.keys.compactMap { store.recipes[$0] }.sorted { $0.name < $1.name }
         NavigationStack {
-            List {
+            Rows {
                 Section {
                     TextField("Add an item", text: $item)
                         .focused($typing).submitLabel(.done).onSubmit(add)
                     ForEach(lines) { l in
                         Button { toggle(l.id) } label: { GroceryRow(line: l) }
-                            .tint(.primary)
+                            .tint(.ink)
                             .accessibilityAddTraits(l.done ? .isSelected : [])
                             .swipeActions {
                                 if l.typed {
@@ -60,8 +60,7 @@ struct GroceriesView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Groceries")
-            .navigationBarTitleDisplayMode(.inline)
+            .page("Groceries")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Clear") { confirmClear = true }.disabled(lines.isEmpty)
@@ -92,12 +91,14 @@ struct GroceriesView: View {
 
 struct GroceryRow: View {
     let line: GroceryLine
-    @AppStorage("highlight") private var highlight = Highlight.orange   // the row's own tint is black
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: line.done ? "checkmark.circle.fill" : "circle").font(.title3)
-                .foregroundStyle(line.done ? highlight.color : .secondary)
+            if theme == .citrus && line.done { Ring(progress: 1, color: hue("protein"), kind: .small).frame(width: 24, height: 24) } else {
+                Image(systemName: line.done ? "checkmark.circle.fill" : "circle").font(.system(.title3))
+                    .foregroundStyle(line.done ? .accent : .sub)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(line.name).strikethrough(line.done).foregroundStyle(line.done ? .secondary : .primary)
                 if !line.done && !line.uses.isEmpty {

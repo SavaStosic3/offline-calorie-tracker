@@ -33,17 +33,17 @@ struct PlanView: View {
 
     var body: some View {
         let year = Store.year
-        Form {
+        Fields {
             Section {
                 Picker("Goal", selection: $plan.goal) {
                     ForEach(Plan.Goal.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
-                .pickerStyle(.segmented)
+                .segmented()
                 if plan.goal != .maintain {
                     number("Goal weight", weight($plan.goalWeight), unit: plan.pounds ? "lb" : "kg", prompt: "Optional")
                     Picker("Pace", selection: Binding(get: { plan.picked }, set: { plan.pace = $0 })) {
                         ForEach(plan.paces, id: \.self) { Text(plan.paceText($0)).tag($0) }
-                    }
+                    }.menu()
                 }
             } footer: {
                 if plan.reached, plan.goal == .maintain, let w = plan.goalWeight {
@@ -78,7 +78,7 @@ struct PlanView: View {
                     Text("Female").tag(Plan.Sex.female)
                     Text("Male").tag(Plan.Sex.male)
                     Text("Prefer not to say").tag(Plan.Sex.unsaid)
-                }
+                }.menu()
                 if let a = plan.active {
                     LabeledContent("Activity", value: "\(format(a, "kcal")) a day")
                 } else {
@@ -87,12 +87,12 @@ struct PlanView: View {
                         Text("Lightly active").tag(Plan.Activity.light)
                         Text("Active").tag(Plan.Activity.moderate)
                         Text("Very active").tag(Plan.Activity.high)
-                    }
+                    }.menu()
                 }
                 Picker("Units", selection: $plan.pounds) {
                     Text("kg, cm").tag(false)
                     Text("lb, ft").tag(true)
-                }
+                }.menu()
             } header: {
                 Text("About you")
             } footer: {
@@ -120,8 +120,7 @@ struct PlanView: View {
                 Text("An estimate for healthy adults, not medical advice. If you're pregnant, or have a health condition or an eating disorder, ask a doctor first.")
             }
         }
-        .navigationTitle("Weight goal")
-        .navigationBarTitleDisplayMode(.inline)
+        .page("Weight goal")
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

@@ -73,7 +73,7 @@ final class Store {
         let burned = addsActive ? (saved?.burned ?? [:]).merging(Health.shared.burned) { $1 } : [:]
         let glance = Glance(data, targets: targets, burned: burned,
                             nutrients: Nutrients.all.map { let n = FoodFile.nutrient($0); return .init(key: $0, name: n.name, unit: n.unit) },
-                            highlight: UserDefaults.standard.string(forKey: "highlight") ?? "", today: Day.string(.now))
+                            highlight: Look.shared.highlight.rawValue, theme: Look.shared.theme.rawValue, today: Day.string(.now))
         guard glance != saved else { return }
         try? glance.save()      // a widget a little behind isn't worth an error
         WidgetCenter.shared.reloadAllTimelines()

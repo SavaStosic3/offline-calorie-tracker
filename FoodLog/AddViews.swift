@@ -60,14 +60,14 @@ struct SearchView: View {
     @State private var offError: String?
 
     var body: some View {
-        List {
+        Rows {
             if query.isEmpty {
                 Picker("Show", selection: $show) {
                     Text("Recent").tag(0)
                     Text("Frequent").tag(1)
                     Text("Recipes").tag(2)
                 }
-                .pickerStyle(.segmented)
+                .segmented()
                 if show == 2 {
                     let recipes = store.recipes.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                     if recipes.isEmpty { Text("Recipes you make in the Recipes tab show up here.").foregroundStyle(.secondary) }
@@ -103,8 +103,7 @@ struct SearchView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods")
         .onSubmit(of: .search, searchOFF)
         .onChange(of: query) { offError = nil }
-        .navigationTitle("Add food")
-        .navigationBarTitleDisplayMode(.inline)
+        .page("Add food")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { path.append(.scan) } label: { Image(systemName: "barcode.viewfinder") }.accessibilityLabel("Scan")
@@ -133,7 +132,7 @@ struct SearchView: View {
 
     private func row(_ name: String, _ brand: String?, _ food: Food?, _ portion: Measure? = nil,
                      _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { FoodRow(name: name, brand: brand, food: food, portion: portion) }.tint(.primary)
+        Button(action: action) { FoodRow(name: name, brand: brand, food: food, portion: portion) }.tint(.ink)
     }
 }
 
@@ -165,7 +164,7 @@ struct ScanView: View {
                     Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
                 }
             }
-            Form {
+            Fields {
                 Section {
                     HStack {
                         TextField("Or type the barcode", text: $typed).keyboardType(.numberPad)
@@ -178,8 +177,7 @@ struct ScanView: View {
             }
             .frame(height: 220)
         }
-        .navigationTitle("Scan")
-        .navigationBarTitleDisplayMode(.inline)
+        .page("Scan")
         .onAppear { active = true }
         .task { if DataScannerViewController.isSupported { allowed = await AVCaptureDevice.requestAccess(for: .video) } }
     }
@@ -265,7 +263,7 @@ struct LogView: View {
     private var grams: Double { (qty ?? 0) * (units.first { $0.name == unit }?.grams ?? 0) }
 
     var body: some View {
-        Form {
+        Fields {
             Section {
                 HStack(spacing: 12) {
                     SourceIcon(source: food.source)
@@ -282,13 +280,13 @@ struct LogView: View {
                 TextField("Amount", value: $qty, format: .number).keyboardType(.decimalPad)
                 Picker("Unit", selection: $unit) {
                     ForEach(units, id: \.name) { Text($0.name).tag($0.name) }
-                }
+                }.menu()
                 if unit != "g" { LabeledContent("Weight", value: format(grams.rounded(), "g")) }
             }
             if pick == nil {
                 Section {
                     MealPicker(meal: $meal)
-                    DatePicker("Day", selection: $date, displayedComponents: .date)
+                    DatePicker("Day", selection: $date, displayedComponents: .date).tint(.track)
                 }
             }
             Section {
@@ -309,8 +307,7 @@ struct LogView: View {
             }
             if let entry { DeleteEntry { store.delete(entry); done() } }
         }
-        .navigationTitle(pick != nil ? "Ingredient" : entry == nil ? "Log" : "Edit")
-        .navigationBarTitleDisplayMode(.inline)
+        .page(pick != nil ? "Ingredient" : entry == nil ? "Log" : "Edit")
         .toolbar {
             if entry != nil {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: done) }
@@ -357,7 +354,7 @@ struct MealPicker: View {
         Picker("Meal", selection: $meal) {
             ForEach(Meal.allCases, id: \.self) { Text($0.title).tag($0) }
         }
-        .pickerStyle(.segmented)
+        .segmented()
     }
 }
 
@@ -414,7 +411,7 @@ struct QuickAddView: View {
     private var kcal: Double? { values["kcal"] ?? QuickAdd.kcal(values) }
 
     var body: some View {
-        Form {
+        Fields {
             Section { TextField("What was it? (optional)", text: $name) }
             Section {
                 ForEach(["kcal", "protein", "carbs", "fat"], id: \.self) { key in
@@ -426,12 +423,11 @@ struct QuickAddView: View {
             }
             Section {
                 MealPicker(meal: $meal)
-                DatePicker("Day", selection: $date, displayedComponents: .date)
+                DatePicker("Day", selection: $date, displayedComponents: .date).tint(.track)
             }
             if let entry { DeleteEntry { store.delete(entry); done() } }
         }
-        .navigationTitle(entry == nil ? "Quick add" : "Edit quick add")
-        .navigationBarTitleDisplayMode(.inline)
+        .page(entry == nil ? "Quick add" : "Edit quick add")
         .toolbar {
             if entry != nil {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: done) }
@@ -518,7 +514,7 @@ struct LabelView: View {
     }
 
     var body: some View {
-        Form {
+        Fields {
             Section {
                 TextField("Name", text: $name)
                 TextField("Brand (optional)", text: $brand)
@@ -543,12 +539,12 @@ struct LabelView: View {
                 HStack {
                     TextField("Amount", value: $servingAmount, format: .number).keyboardType(.decimalPad)
                     Picker("Unit", selection: $ml) { Text("g").tag(false); Text("mL").tag(true) }
-                        .pickerStyle(.segmented).frame(width: 110)
+                        .segmented().frame(width: 110)
                 }
             }
             Section {
                 if photographed, let doubt = LabelReader.doubt(values, amount: servingAmount) {
-                    Label(doubt, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Label(doubt, systemImage: "exclamationmark.triangle").labelStyle(.titleAndIcon).foregroundStyle(hue("kcal", text: true))
                 }
                 ForEach(Self.label, id: \.self) { NutrientField(key: $0, value: $values[$0], prompt: photographed ? "Not found" : "") }
             } header: {
@@ -557,8 +553,7 @@ struct LabelView: View {
                 Text("Leave a line empty if the label doesn't list it: it counts as unknown, not zero.")
             }
         }
-        .navigationTitle(editing ? "Edit food" : "New product")
-        .navigationBarTitleDisplayMode(.inline)
+        .page(editing ? "Edit food" : "New product")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", action: save)

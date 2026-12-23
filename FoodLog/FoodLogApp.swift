@@ -5,7 +5,6 @@ struct FoodLogApp: App {
     @State private var store = Store()
     @State private var unlock = Unlock()
     @AppStorage("appearance") private var appearance = Appearance.system
-    @AppStorage("highlight") private var highlight = Highlight.orange
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -19,7 +18,8 @@ struct FoodLogApp: App {
                 store.updateWidgets()       // on the way out too, with what was just logged
                 if phase == .active { Task { await unlock.refresh() } }
             }
-            .tint(highlight.color)
+            .tint(.accent).environment(\.theme, Look.shared.theme)
+            .onAppear { Look.shared.dress() }
             .preferredColorScheme(appearance.scheme)
         }
     }

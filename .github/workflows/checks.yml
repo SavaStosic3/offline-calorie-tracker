@@ -15,6 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Run the checks
-        run: swiftc -o "$RUNNER_TEMP/check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift scripts/check/main.swift && "$RUNNER_TEMP/check"
+        run: swiftc -o "$RUNNER_TEMP/check" FoodLog/Logic.swift FoodLog/FoodFile.swift FoodLog/Files.swift FoodLog/LabelReader.swift FoodLog/Glance.swift FoodLog/Themes.swift scripts/check/main.swift && "$RUNNER_TEMP/check"
       - name: Build the app
         run: xcodebuild -project FoodLog.xcodeproj -scheme FoodLog -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

@@ -16,42 +16,44 @@ struct NutrientRow: View {
                     .foregroundStyle(amount == nil ? .secondary : .primary)
                 if let amount, let target {
                     Text(percent(amount / target.value)).font(.caption.weight(.bold)).monospacedDigit()
-                        .foregroundStyle(barColor(target.status(amount))).frame(minWidth: 46, alignment: .trailing)
+                        .foregroundStyle(color(key, target.status(amount), text: true)).frame(minWidth: 46, alignment: .trailing)
                 }
             }
             if let amount, let target {
-                Bar(progress: amount / target.value, color: barColor(target.status(amount)), height: 6)
+                Bar(progress: amount / target.value, color: color(key, target.status(amount)), height: 6)
             }
             if let target { Text("Target " + target.label(n.unit)).font(.caption).foregroundStyle(.secondary) }
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
     }
-
-    private func barColor(_ s: Target.Status) -> Color { color(key, s) }
 }
 
 /// Energy and the macros in their own colours; anything over its limit in red.
-func color(_ key: String, _ s: Target.Status) -> Color {
-    s == .over ? .red : ["kcal", "protein", "carbs", "fat"].contains(key) ? hue(key) : color(s)
+func color(_ key: String, _ s: Target.Status, text: Bool = false) -> Color {
+    s != .over && ["kcal", "protein", "carbs", "fat"].contains(key) ? hue(key, text: text) : color(s, text: text)
 }
 
-let nutrientGroups: [(name: String, icon: String, color: Color, keys: [String])] = [
-    ("Energy and macros", "flame.fill", .orange, Nutrients.macros),
-    ("Minerals", "atom", .teal, Nutrients.minerals),
-    ("Vitamins", "pills.fill", .purple, Nutrients.vitamins),
-]
+var nutrientGroups: [(name: String, icon: String, color: Color, keys: [String])] {
+    let theme = Look.shared.theme
+    return [
+        ("Energy and macros", "flame.fill", hue("kcal", text: true), Nutrients.macros),
+        ("Minerals", "atom", theme.color({ $0.text($0.protein) }, or: .teal), Nutrients.minerals),
+        ("Vitamins", "pills.fill", theme.color({ $0.text($0.fat) }, or: .purple), Nutrients.vitamins),
+    ]
+}
 
 func groupHeader(_ name: String, _ icon: String, _ color: Color) -> some View {
-    Label(name, systemImage: icon).foregroundStyle(color).font(.subheadline.weight(.semibold)).textCase(nil)
+    Label { Text(name) } icon: { Image(systemName: icon).foregroundStyle(color) }.foregroundStyle(color).font(.subheadline.weight(.semibold)).textCase(nil)
 }
 
-func color(_ s: Target.Status) -> Color {
-    switch s {
-    case .under: .teal
-    case .on: .green
-    case .over: .red
+func color(_ s: Target.Status, text: Bool = false) -> Color {
+    let (pick, system): ((Palette) -> Int, Color) = switch s {
+    case .under: ({ $0.carbs }, .teal)
+    case .on: ({ $0.good }, .green)
+    case .over: ({ $0.over }, .red)
     }
+    return Look.shared.theme.color({ text ? $0.text(pick($0)) : pick($0) }, or: system)
 }
 
 extension Target {
@@ -71,7 +73,7 @@ struct MicrosView: View {
     var entries: [Entry]? = nil      // the day's; nil for a single food
 
     var body: some View {
-        List {
+        Rows {
             ForEach(nutrientGroups, id: \.name) { g in
                 FoldingSection(name: g.name, icon: g.icon, color: g.color) {
                     ForEach(g.keys, id: \.self) { key in
@@ -88,8 +90,7 @@ struct MicrosView: View {
                 Section {} footer: { Text("Foods don't always list every vitamin and mineral, so your real totals can be higher.") }
             }
         }
-        .navigationTitle("Nutrients")
-        .navigationBarTitleDisplayMode(.inline)
+        .page("Nutrients")
     }
 }
 
@@ -133,7 +134,7 @@ struct SourcesView: View {
         let days = Summary(entries, from: entries.first?.date ?? "", to: entries.first?.date ?? "")
         let top = entries.isEmpty ? [] : days.sources(key, limit: .max)
         let silent = Set(entries.filter { $0.amount(key) == nil }.map(\.foodKey)).count
-        List {
+        Rows {
             Section { row }
             Section {
                 ForEach(top, id: \.ref) { SourceRow(name: $0.name, amount: $0.amount, total: days.all.amounts[key] ?? 0, key: key) }
@@ -144,8 +145,7 @@ struct SourcesView: View {
                 if silent > 0 { Text(silent == 1 ? "1 food doesn't list it." : "\(silent) foods don't list it.") }
             }
         }
-        .navigationTitle(FoodFile.nutrient(key).name)
-        .navigationBarTitleDisplayMode(.inline)
+        .page(FoodFile.nutrient(key).name)
     }
 }
 
