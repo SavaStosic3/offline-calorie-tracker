@@ -48,6 +48,11 @@ let bar = Food(ref: "food:1", name: "Bar", per100: ["kcal": 450, "fat": 18, "iro
 let fixed = bar.relabelled(["kcal": 200, "fat": 5], keys: ["kcal", "fat", "iron"], serving: Measure(name: "1 bar (50 g)", grams: 50))
 assert(fixed.per100 == ["kcal": 400, "fat": 10, "vitD": 2.5], "iron cleared from the label is unknown; vitamin D stays")
 assert(fixed.measures == [Measure(name: "1 bar (50 g)", grams: 50), Measure(name: "1 box", grams: 200)])
+// A product that came without a serving size (one in five at Open Food Facts) keeps its numbers when it's given one.
+let sachets = OpenFoodFacts.parse(Data(#"{"status":1,"product":{"product_name":"Oats","quantity":"360 g","nutriments":{"energy-kcal_100g":380,"proteins_100g":13}}}"#.utf8), code: "2")!
+assert(sachets.measures.isEmpty && Measure.serving(60) == Measure(name: "1 serving (60 g)", grams: 60))
+let bagged = sachets.relabelled(["kcal": 228, "protein": 7.8], keys: ["kcal", "protein"], serving: .serving(60))
+assert(bagged.per100 == sachets.per100 && bagged.measures == [.serving(60)])
 
 // Search.
 let items = [
@@ -257,6 +262,21 @@ for st in starters {
     }
 }
 assert(starters.count == 16 && Set(starters.map(\.id)).count == 16)
+// The cooking view: which ingredients and which times a step names.
+func cook(_ name: String, _ step: Int) -> (needs: [String], timers: [Int]) {
+    let r = starters.first { $0.name == name }!.recipe { ref in rows[Int(ref.dropFirst(4))!].map(nutrientFile.food) }
+    return (Cooking.needs(r.steps![step - 1], of: r.ingredients).map { GroceryList.words($0).name }, Cooking.timers(in: r.steps![step - 1]))
+}
+assert(cook("Veggie Egg Muffins", 3).needs == ["Eggs", "Liquid egg whites", "Part-skim mozzarella"], "salt and pepper isn't the bell pepper")
+assert(cook("Chicken Burrito Bowls", 1) == (["Chicken breast", "Chili powder", "Avocado oil"], [360]))
+assert(cook("Chicken Burrito Bowls", 3).needs.contains("Avocado") && !cook("Chicken Burrito Bowls", 3).needs.contains("Avocado oil"))
+assert(cook("Peanut Tofu Noodle Bowls", 2).needs.contains("Whole-wheat spaghetti"), "the pasta")
+assert(cook("Berry Soy Protein Smoothie", 1).needs.count == 5, "everything")
+assert(cook("Spiced Red Lentil Soup", 1).timers == [300, 60] && cook("Veggie Egg Muffins", 4).timers == [1200], "not the 4 days it keeps")
+for (text, want) in ["Bake 1½ hours": [5400], "1 hour 30 minutes": [5400], "1 1/2 to 2 hours": [5400], "a 5-minute rest": [300], "Simmer 10 to 12 mins.": [600],
+                     "stir every 30 seconds for 2 minutes": [120], "350 ml at 180°C": [], "99999999999999999999 hours": []] {
+    assert(Cooking.timers(in: text) == want, text)
+}
 for st in starters {   // each starter's photo, found by its name
     assert(FileManager.default.fileExists(atPath: "FoodLog/Starter photos/\(st.name).jpg"), "\(st.name): no photo")
 }

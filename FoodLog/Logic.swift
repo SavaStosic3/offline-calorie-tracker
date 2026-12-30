@@ -6,6 +6,8 @@ import Foundation
 nonisolated struct Measure: Codable, Hashable, Sendable {
     var name: String
     var grams: Double
+
+    static func serving(_ g: Double) -> Measure { Measure(name: "1 serving (\(g.formatted()) g)", grams: g) }
 }
 
 /// Anything that can be logged.
@@ -249,6 +251,60 @@ nonisolated enum GroceryList {
     static func text(_ lines: [GroceryLine]) -> String {
         lines.filter { !$0.done }.map { $0.grams > 0 ? "\($0.name), \(weight($0.grams))" : $0.name }.joined(separator: "\n")
     }
+}
+
+/// What the cooking view reads out of a step.
+nonisolated enum Cooking {
+    /// The times to set a timer for, in seconds: "bake 20–22 minutes" is 20 minutes, when to look for the first time.
+    static func timers(in step: String) -> [Int] {
+        let text = RecipeImport.fractions.reduce(step) { $0.replacingOccurrences(of: $1.key, with: " " + $1.value) }
+        let time = #/(every\s+)?((?:\d+\s+)?\d+/\d+|\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to|or)\s*[\d./ ]*\d)?[\s-]*(h|hr|hour|min|minute|sec|second)s?\b\.?(?:\s*(?:and\s+)?(\d+)\s*min(?:ute)?s?\b)?/#.ignoresCase()
+        var found: [Int] = []
+        for m in text.matches(of: time) where m.1 == nil {
+            let n = m.2.split(separator: " ").compactMap { RecipeImport.number(String($0)) }.reduce(0, +)
+            let unit = m.3.lowercased().hasPrefix("h") ? 3600.0 : m.3.lowercased().hasPrefix("m") ? 60 : 1
+            let s = n * unit + (m.4.flatMap { Double($0) } ?? 0) * 60
+            if s >= 1, s <= 86_400, !found.contains(Int(s)) { found.append(Int(s)) }
+        }
+        return found
+    }
+
+    /// The ingredients a step names: "stir in the beans" needs the black beans.
+    // ponytail: goes by words, so "the vegetables" finds none; the view keeps the whole list a tap away.
+    static func needs(_ step: String, of all: [Ingredient]) -> [Ingredient] {
+        var text = " " + RecipeImport.words(step).joined(separator: " ").replacingOccurrences(of: "salt and pepper", with: "") + " "
+        // Every run of words in each name, so "Low-sodium soy sauce" is found as "soy sauce". Longer ones first: they use up their words.
+        var runs: [[String]: Set<Int>] = [:], whole: [[String]: Set<Int>] = [:]
+        for (i, g) in all.enumerated() {
+            for part in GroceryList.words(g).full.split(separator: ",") {
+                let w = RecipeImport.words(String(part)).filter { !RecipeImport.stop.contains($0) }
+                whole[w, default: []].insert(i)
+                for a in w.indices { for b in a..<w.count where a < b || !vague.contains(w[a]) { runs[Array(w[a...b]), default: []].insert(i) } }
+            }
+        }
+        var hits: Set<Int> = []
+        for (run, of) in runs.sorted(by: { ($1.key.count, $0.key.joined()) < ($0.key.count, $1.key.joined()) }) {
+            let phrase = " " + run.joined(separator: " ") + " "
+            guard text.contains(phrase) else { continue }
+            hits.formUnion(whole[run] ?? of)
+            text = text.replacingOccurrences(of: phrase, with: " , ")
+        }
+        for (word, of) in kinds where text.contains(" \(word) ") {
+            hits.formUnion(all.indices.filter { !of.isDisjoint(with: RecipeImport.words(GroceryList.words(all[$0]).full)) })
+        }
+        if hits.isEmpty && text.contains(" everything ") { return all }
+        return hits.sorted().map { all[$0] }
+    }
+
+    /// Words of a name that don't say which ingredient on their own: "low heat" isn't the low-sodium broth.
+    private static let vague: Set<String> = ["low", "high", "light", "lean", "sauce", "powder", "seed", "sweet", "red", "green", "black", "brown",
+                                             "natural", "liquid", "grain", "day", "part", "full", "reduced", "fat", "sodium", "heat", "bell"]
+    /// What a step calls some ingredients together.
+    private static let kinds: [String: Set<String>] = [
+        "spice": ["cumin", "paprika", "turmeric", "masala", "chili", "coriander", "cinnamon", "oregano", "cayenne", "nutmeg", "curry"],
+        "pasta": ["spaghetti", "penne", "macaroni", "linguine", "fettuccine", "rigatoni", "noodle"], "noodle": ["spaghetti", "vermicelli"],
+        "cheese": ["mozzarella", "parmesan", "cheddar", "feta", "ricotta", "gouda", "paneer"],
+    ]
 }
 
 /// "120 g", "1 large" or "2 × 1 large".
@@ -860,7 +916,7 @@ nonisolated enum RecipeImport {
     private static let volumes: [String: Double] = ["ml": 1, "milliliter": 1, "millilitre": 1, "l": 1000, "liter": 1000,
         "litre": 1000, "cup": 240, "c": 240, "tbsp": 15, "tbs": 15, "tbl": 15, "tablespoon": 15, "tsp": 5, "teaspoon": 5,
         "pinch": 0.3, "pinches": 0.3, "dash": 0.6, "dashes": 0.6]
-    private static let fractions = ["½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅙": "1/6",
+    fileprivate static let fractions = ["½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅙": "1/6",
                                     "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8"]
     private static let sizes: Set<String> = ["small", "medium", "large", "extra", "whole", "fruit"]
     private static let containers: Set<String> = ["can", "tin", "jar", "package", "packet", "bag", "box", "container",
@@ -897,7 +953,7 @@ nonisolated enum RecipeImport {
             .split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
-    private static func number(_ t: String) -> Double? {
+    fileprivate static func number(_ t: String) -> Double? {
         if let d = Double(t), d.isFinite { return d }
         let p = t.split(separator: "/")
         guard p.count == 2, let a = Double(p[0]), let b = Double(p[1]), b > 0 else { return nil }
@@ -964,7 +1020,7 @@ nonisolated enum RecipeImport {
     }
 
     /// Words that describe an ingredient rather than name it.
-    private static let stop: Set<String> = ["of", "and", "or", "a", "an", "the", "fresh", "freshly", "large", "medium", "small",
+    fileprivate static let stop: Set<String> = ["of", "and", "or", "a", "an", "the", "fresh", "freshly", "large", "medium", "small",
         "extra", "virgin", "chopped", "diced", "minced", "sliced", "grated", "shredded", "crushed", "finely", "roughly",
         "coarsely", "thinly", "cut", "into", "inch", "piece", "peeled", "seeded", "cored", "trimmed", "packed", "firmly",
         "lightly", "softened", "melted", "room", "temperature", "cold", "warm", "divided", "plus", "more", "optional", "about",

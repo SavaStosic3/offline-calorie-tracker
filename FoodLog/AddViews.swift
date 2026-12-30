@@ -186,6 +186,7 @@ struct ScanView: View {
         guard !busy else { return }
         guard let code = normalizeBarcode(raw) else { message = "A grocery barcode has 8, 12 or 13 digits."; return }
         busy = true; active = false; message = nil; failed = nil
+        closeKeyboard()     // or it comes back over this page's text box later
         Task {
             let result = await store.lookup(code)
             busy = false
@@ -235,6 +236,7 @@ struct LogView: View {
     @State private var unit: String
     @State private var meal: Meal
     @State private var date: Date
+    @State private var serving: Double?     // typed in, for a product that came without one
 
     init(store: Store, food: Food, entry: Entry?, pick: ((Ingredient) -> Void)? = nil, line: IngredientLine? = nil,
          meal: Meal? = nil, done: @escaping () -> Void) {
@@ -259,7 +261,10 @@ struct LogView: View {
         _meal = State(initialValue: meal ?? Meal.at(.now)); _date = State(initialValue: Day.date(store.day))
     }
 
-    private var units: [Measure] { [Measure(name: "g", grams: 1)] + food.measures }
+    /// Open Food Facts has no serving size for about one product in five.
+    private var asksServing: Bool { entry == nil && food.source == "off" && food.measures.isEmpty }
+    private var measures: [Measure] { serving.flatMap { $0 > 0 ? [.serving($0)] : nil } ?? food.measures }
+    private var units: [Measure] { [Measure(name: "g", grams: 1)] + measures }
     private var grams: Double { (qty ?? 0) * (units.first { $0.name == unit }?.grams ?? 0) }
 
     var body: some View {
@@ -276,12 +281,31 @@ struct LogView: View {
             } footer: {
                 if let line { Text("The recipe says: \(line.text)") }
             }
-            Section("Amount") {
+            Section {
                 TextField("Amount", value: $qty, format: .number).keyboardType(.decimalPad)
                 Picker("Unit", selection: $unit) {
                     ForEach(units, id: \.name) { Text($0.name).tag($0.name) }
                 }.menu()
                 if unit != "g" { LabeledContent("Weight", value: format(grams.rounded(), "g")) }
+                if asksServing {
+                    LabeledContent("One serving") {
+                        HStack {
+                            TextField("On the package", value: $serving, format: .number)
+                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing).foregroundStyle(.ink)
+                                .accessibilityLabel("In grams")
+                            Text("g")
+                        }
+                    }
+                }
+            } header: {
+                Text("Amount")
+            } footer: {
+                if asksServing { Text("This product came without a serving size. Type it once and it's remembered.") }
+            }
+            .onChange(of: serving) {
+                guard let m = measures.first else { (qty, unit) = (100, "g"); return }
+                if unit == "g" { qty = 1 }
+                unit = m.name
             }
             if pick == nil {
                 Section {
@@ -332,6 +356,11 @@ struct LogView: View {
 
     private func save() {
         let m = units.first { $0.name == unit }!
+        if measures != food.measures {
+            var known = food
+            known.measures = measures
+            store.saveFood(known, id: String(food.ref.dropFirst(5)))
+        }
         if let pick {
             pick(Ingredient(ref: food.ref, name: food.name, brand: food.brand, qty: qty ?? 0, unit: m.name,
                             unitGrams: m.grams, per100: food.per100))
@@ -489,6 +518,7 @@ struct LabelView: View {
     @State private var servingAmount: Double?
     @State private var ml = false
     @State private var values: [String: Double] = [:]
+    @State private var shownFor = 100.0         // the grams `values` are for, while a food has no serving yet
     @State private var camera = false
     @State private var picked: PhotosPickerItem?
     @State private var reading = false
@@ -510,7 +540,11 @@ struct LabelView: View {
         _ml = State(initialValue: m.name.lowercased().contains(#/\d\s*ml\b/#))
         let size = m.name.replacing(#/\s*\([^)]*\)\s*$/#, with: "")          // "2 slices (40 g)": the size has its own field
         _serving = State(initialValue: size.wholeMatch(of: #/[\d.,]+\s*(g|ml|mL)/#) != nil || size == "1 serving" ? "" : size)
-        _values = State(initialValue: prefill.per100.filter { Self.label.contains($0.key) }.mapValues { round3($0 * m.grams / 100) })
+        _values = State(initialValue: Self.values(prefill, in: m.grams))
+    }
+
+    private static func values(_ food: Food, in grams: Double) -> [String: Double] {
+        food.per100.filter { label.contains($0.key) }.mapValues { round3($0 * grams / 100) }
     }
 
     var body: some View {
@@ -541,6 +575,13 @@ struct LabelView: View {
                     Picker("Unit", selection: $ml) { Text("g").tag(false); Text("mL").tag(true) }
                         .segmented().frame(width: 110)
                 }
+            }
+            .onChange(of: servingAmount) {
+                // Known per 100 g only: giving it a serving changes what's shown, not the food, until you change a line.
+                guard editing, let prefill, prefill.measures.isEmpty, let g = servingAmount, g > 0,
+                      values == Self.values(prefill, in: shownFor) else { return }
+                values = Self.values(prefill, in: g)
+                shownFor = g
             }
             Section {
                 if photographed, let doubt = LabelReader.doubt(values, amount: servingAmount) {

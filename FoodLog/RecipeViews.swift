@@ -89,11 +89,12 @@ struct RecipesView: View {
                     }
                 }
             }
+            .closableKeyboard()
             .page("Recipes")
-            .navigationDestination(item: $draft) { RecipeView(store: store, recipe: nil, draft: $0) }
+            .navigationDestination(item: $draft) { RecipeEditor(store: store, recipe: nil, draft: $0) }
             // Not in their rows: another theme makes those anew, and an open recipe may hold unsaved changes.
-            .navigationDestination(for: Recipe.self) { RecipeView(store: store, recipe: $0) }
-            .navigationDestination(for: String.self) { _ in RecipeView(store: store, recipe: nil) }
+            .navigationDestination(for: Recipe.self) { RecipeView(store: store, opened: $0) }
+            .navigationDestination(for: String.self) { _ in RecipeEditor(store: store, recipe: nil) }
         }
     }
 
@@ -152,10 +153,138 @@ struct Draft: Hashable {
     }
 }
 
-/// Make, edit or log a recipe. Its nutrition per serving and per 100 g follows the ingredients as you change them.
+/// A recipe to read, cook from and log. Edit opens its form.
 struct RecipeView: View {
     let store: Store
+    let opened: Recipe
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var per100 = false
+    @State private var cooking = false
+    @State private var logging = false
+    @State private var logged = false
+    @State private var editing = false
+    @State private var leave = false        // deleted or duplicated in its form, so back to the list
+
+    var body: some View {
+        let r = store.recipes[opened.id] ?? opened
+        let food = r.food
+        let serving = food.measures.first?.grams ?? 0
+        Rows {
+            Section {
+                if let img = r.image {
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(height: 220).frame(maxWidth: .infinity).clipped()
+                        .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(r.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text((r.servings == 1 ? "1 serving" : "\(r.servings.formatted()) servings") + (r.serving.map { " · \($0)" + (r.servings > 1 ? " each" : "") } ?? ""))
+                        .foregroundStyle(.secondary)
+                    if let time = r.time { Text(time).foregroundStyle(.secondary) }
+                    if let tags = r.tags, !tags.isEmpty { Text(tags.joined(separator: " · ")).font(.caption).foregroundStyle(.tertiary) }
+                }
+                .font(.subheadline).padding(.vertical, 4).listRowSeparator(.hidden)
+                let stacked = size.isAccessibilitySize      // side by side, very large type breaks inside a word
+                (stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
+                    if r.steps != nil {
+                        Button { cooking = true } label: {
+                            HStack(spacing: 8) { Image(systemName: "frying.pan.fill"); Text("Start cooking") }.foregroundStyle(.onAccent).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    Button { logging = true } label: {
+                        HStack(spacing: 8) { Image(systemName: logged ? "checkmark" : "plus"); Text(logged ? "Logged" : "Log") }.frame(maxWidth: r.steps == nil || stacked ? .infinity : nil)
+                    }
+                    .buttonStyle(.bordered).disabled(food.per100.isEmpty)
+                }
+                .font(.body.weight(.semibold)).controlSize(.large).buttonBorderShape(.capsule).padding(.vertical, 4)
+            }
+
+            FoldingSection(name: "Ingredients", icon: "carrot.fill", color: .accent) {
+                ForEach(r.ingredients.indices, id: \.self) { IngredientLabel(ingredient: r.ingredients[$0]) }
+            }
+
+            FoldingSection(name: "Nutrition", icon: "chart.pie.fill", color: .accent) {
+                if serving > 0 && !food.per100.isEmpty {
+                    Picker("Nutrition for", selection: $per100) {
+                        Text("One serving").tag(false)
+                        Text("100 g").tag(true)
+                    }
+                    .segmented()
+                    let amount = { (key: String) in food.per100[key].map { per100 ? $0 : $0 * serving / 100 } }
+                    MacroDonut(amount: amount).alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    ForEach(Nutrients.glance.dropFirst(4), id: \.self) { key in
+                        let n = FoodFile.nutrient(key)
+                        LabeledContent(n.name, value: amount(key).map { format($0, n.unit) } ?? "unknown")
+                    }
+                    NavigationLink {
+                        MicrosView(totals: Totals([Ingredient(ref: food.ref, name: r.name, qty: per100 ? 100 : serving, unit: "g", unitGrams: 1, per100: food.per100)]),
+                                   targets: store.targets)
+                    } label: {
+                        Label("All nutrients", systemImage: "list.bullet.rectangle")
+                    }
+                    Text("A serving is \(format(serving.rounded(), "g")) of \(format(r.weight.rounded(), "g")).").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+
+            FoldingSection(name: "Steps", icon: "list.number", color: .accent) {
+                if let steps = r.steps {
+                    ForEach(steps.indices, id: \.self) { i in
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            Text("\(i + 1)").font(.subheadline.weight(.bold)).foregroundStyle(.onAccent).padding(5)
+                                .frame(minWidth: 28).background(.accent, in: .circle)
+                                .accessibilityLabel("Step \(i + 1)")
+                            Text(steps[i]).lineSpacing(4)
+                        }
+                        .padding(.vertical, 6).accessibilityElement(children: .combine).alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    }
+                } else {
+                    Text("Tap Edit to add its steps, then cook from them one at a time.").foregroundStyle(.secondary)
+                }
+            }
+
+            if !r.notes.isEmpty { Section("Notes") { Text(r.notes).textSelection(.enabled) } }
+        }
+        .page("Recipe")
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Edit") { editing = true } } }
+        .fullScreenCover(isPresented: $cooking) { CookView(recipe: r) }
+        .sheet(isPresented: $logging) {
+            NavigationStack {
+                LogView(store: store, food: food, entry: nil) { logging = false; logged = true }
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { logging = false } } }
+            }
+        }
+        .sheet(isPresented: $editing, onDismiss: { if leave { dismiss() } }) {
+            NavigationStack { RecipeEditor(store: store, recipe: r) { leave = true } }
+        }
+    }
+}
+
+/// An ingredient in the recipe's words, with its amount beside it.
+struct IngredientLabel: View {
+    let ingredient: Ingredient
+
+    var body: some View {
+        let w = GroceryList.words(ingredient)
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            if fold(w.amount).contains(fold(w.full)) {
+                Text(w.amount)      // an imported line, whose words have the amount in them
+            } else {
+                Text(w.full)
+                Spacer(minLength: 0)
+                Text(w.amount).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Make or edit a recipe. Its nutrition per serving and per 100 g follows the ingredients as you change them.
+struct RecipeEditor: View {
+    let store: Store
     let isNew: Bool
+    let leave: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var r: Recipe
     @State private var steps: String             // edited as text, saved as a list
@@ -165,16 +294,15 @@ struct RecipeView: View {
     @State private var confirmDelete = false
     @State private var picked: PhotosPickerItem?
     @State private var confirmDiscard = false
-    @State private var logging = false
-    @State private var logged = false
     @State private var original: Recipe?         // as opened, to tell whether anything changed; nil for an import
 
     /// What the add sheet is for: a new ingredient, another food for ingredient i, or line i of `check`.
     private enum Target { case add, swap(Int), check(Int) }
     private struct Choice: Identifiable { let id = UUID(); let target: Target }
 
-    init(store: Store, recipe: Recipe?, draft: Draft? = nil) {
-        self.store = store
+    /// `leave`: called when the recipe on the page behind this is gone, or there's a copy of it to see in the list.
+    init(store: Store, recipe: Recipe?, draft: Draft? = nil, leave: @escaping () -> Void = {}) {
+        self.store = store; self.leave = leave
         isNew = recipe == nil
         let r = draft?.recipe ?? recipe ?? Recipe(id: UUID().uuidString, name: "", servings: 4)
         _original = State(initialValue: draft == nil ? r : nil)
@@ -189,16 +317,6 @@ struct RecipeView: View {
         let serving = food.measures.first?.grams ?? 0
         let image = r.image ?? original?.stock     // a starter's photo survives a new name
         Fields {
-            if !isNew {
-                Section {
-                    Button { logging = true } label: {
-                        Label(logged ? "Logged" : "Log this recipe", systemImage: logged ? "checkmark.circle.fill" : "plus.circle.fill")
-                    }
-                    .disabled(changed || food.per100.isEmpty)
-                } footer: {
-                    if changed { Text("Save your changes to log it.") }
-                }
-            }
             Section {
                 if let img = image {
                     Image(uiImage: img).resizable().scaledToFill()
@@ -341,7 +459,7 @@ struct RecipeView: View {
                         copy.name += " (copy)"
                         copy.photo = copy.photo ?? original?.stock?.jpeg()
                         store.save(copy)
-                        dismiss()
+                        leave(); dismiss()
                     }
                     Button("Delete recipe", role: .destructive) { confirmDelete = true }
                 } footer: {
@@ -349,16 +467,17 @@ struct RecipeView: View {
                 }
                 .confirmationDialog("Delete this recipe? Days already logged keep their numbers.",
                                     isPresented: $confirmDelete, titleVisibility: .visible) {
-                    Button("Delete", role: .destructive) { store.delete(r); dismiss() }
+                    Button("Delete", role: .destructive) { store.delete(r); leave(); dismiss() }
                 }
             }
         }
-        .page(isNew ? "New recipe" : "Recipe")
+        .page(isNew ? "New recipe" : "Edit recipe")
+        .interactiveDismissDisabled(changed)
         .navigationBarBackButtonHidden(changed)
         .toolbar {
-            if changed {
+            if changed || !isNew {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { confirmDiscard = true }
+                    Button("Cancel") { if changed { confirmDiscard = true } else { dismiss() } }
                         .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
                             Button("Discard", role: .destructive) { dismiss() }
                             Button("Keep editing", role: .cancel) {}
@@ -368,12 +487,6 @@ struct RecipeView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { store.save(final); dismiss() }
                     .disabled(r.name.trimmingCharacters(in: .whitespaces).isEmpty || r.servings <= 0 || r.ingredients.isEmpty)
-            }
-        }
-        .sheet(isPresented: $logging) {
-            NavigationStack {
-                LogView(store: store, food: food, entry: nil) { logging = false; logged = true }
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { logging = false } } }
             }
         }
         .sheet(item: $choosing) { c in
