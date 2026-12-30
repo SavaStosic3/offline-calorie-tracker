@@ -108,8 +108,34 @@ struct Rows<Content: View>: View {
 /// A form in the theme's colors.
 struct Fields<Content: View>: View {
     @ViewBuilder let content: Content
-    var body: some View { Form { content.modifier(Row()) } }
+    var body: some View { Form { content.modifier(Row()) }.closableKeyboard() }
 }
+
+extension View {
+    func closableKeyboard() -> some View { modifier(ClosableKeyboard()) }
+}
+
+/// Number pads have no Return key, and in long texts Return starts a line. So the keyboard gets a Done button, and closes with a drag down.
+/// Not in the keyboard's own toolbar: iOS 27 floats that over the text box, and here the page makes room for it.
+private struct ClosableKeyboard: ViewModifier {
+    @State private var typing = false
+
+    func body(content: Content) -> some View {
+        content.scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if typing {
+                    Button(action: closeKeyboard) { Text("Done").font(.body.weight(.semibold)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule) }
+                        .buttonStyle(.plain).foregroundStyle(.tint).background(.regularMaterial, in: .capsule)
+                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 16).padding(.vertical, 6)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+    }
+}
+
+/// Puts the keyboard away, whichever text box it's for.
+func closeKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
 
 /// Standard's rows are left to iOS. A color set on a row is also given to its icon, value and button, so those get theirs back.
 private struct Row: ViewModifier {

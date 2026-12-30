@@ -29,6 +29,7 @@ vitamins and minerals against your own targets. Everything you log stays on your
 - **27 nutrients.** Calories, macros, 7 minerals and 11 vitamins, each with a target you can change. Tap one to see the foods it came from.
 - **Honest numbers.** A nutrient a food doesn't list counts as unknown, not zero.
 - **Recipes.** Build your own, import one from a link or a pasted ingredient list, or start with the 16 included.
+- **A cooking view.** One step at a time in large type, with the amounts that step needs, a timer for its times and a screen that stays on.
 - **Grocery list.** Pick recipes and their ingredients are added up, ready to tick off.
 - **Trends.** Averages, days on target, top sources and a chart, over any dates.
 - **Widgets.** Today's calories and macros, one-tap logging, your week, any single nutrient, and a grocery list you can tick off,
@@ -106,7 +107,7 @@ swiftc -o "$TMPDIR/foodlog-check" FoodLog/Logic.swift FoodLog/FoodFile.swift Foo
 | `FoodLogApp.swift`, `Files.swift`, `Store.swift` | The app's start, the files on the phone, exports, and the app's state |
 | `Health.swift` | Reading from and writing to Apple Health |
 | `Unlock.swift`, `Welcome.swift` | The free trial, the one-time purchase and the welcome page, in Release builds only |
-| `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `PlanView.swift`, `SettingsView.swift`, `Style.swift` | The screens |
+| `Views.swift`, `AddViews.swift`, `RecipeViews.swift`, `CookView.swift`, `GroceryViews.swift`, `DashboardView.swift`, `NutrientViews.swift`, `PlanView.swift`, `SettingsView.swift`, `Style.swift` | The screens |
 | `Themes.swift` | The themes' colors and fonts |
 | `Shared.swift`, `Drawings.swift` | Colors, rings and bars the app and its widgets both draw with |
 | `Look.swift` | Puts the chosen theme on the app's lists, titles and controls |

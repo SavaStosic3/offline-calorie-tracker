@@ -22,7 +22,6 @@ struct PlanView: View {
     @AppStorage("healthOn") private var healthOn = false
     @State private var plan: Plan
     @State private var looked = false        // Health has been read
-    @FocusState private var typing: Bool
 
     init(store: Store) {
         self.store = store
@@ -72,7 +71,7 @@ struct PlanView: View {
                 HStack {
                     Text("Birth year")
                     TextField("Birth year", value: $plan.birthYear, format: .number.grouping(.never), prompt: Text("Year"))
-                        .keyboardType(.numberPad).multilineTextAlignment(.trailing).focused($typing)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 }
                 Picker("Sex", selection: $plan.sex) {
                     Text("Female").tag(Plan.Sex.female)
@@ -121,7 +120,6 @@ struct PlanView: View {
             }
         }
         .page("Weight goal")
-        .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
@@ -132,7 +130,6 @@ struct PlanView: View {
                 }
                 .disabled(plan.problem(year) != nil)
             }
-            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { typing = false } }
         }
         .task(id: healthOn) {
             guard let body = await Health.shared.body() else { plan.active = nil; return }
@@ -191,7 +188,7 @@ struct PlanView: View {
 
     private func field(_ name: String, _ value: Binding<Double?>, prompt: String) -> some View {
         TextField(name, value: value, format: .number.precision(.fractionLength(0...1)), prompt: Text(prompt))
-            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($typing)
+            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
     }
 
     /// Kilograms, shown in the chosen unit.
